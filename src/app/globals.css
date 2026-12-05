@@ -4335,6 +4335,26 @@ body {
 /* Multi-scope leaderboard */
 .multi-leaderboard-card {
   padding: 18px 18px 16px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.multi-leaderboard-card .leaderboard-list {
+  min-height: 260px;
+  align-content: start;
+  gap: 2px;
+  transition: opacity 140ms ease;
+}
+
+.multi-leaderboard-card .leaderboard-list-loading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.multi-leaderboard-card .current-user-row {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
 }
 
 .leaderboard-full-view {
@@ -4391,13 +4411,17 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 8px;
+  min-width: 0;
+  padding: 8px 6px;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: #5c6e63;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -4500,15 +4524,51 @@ body {
 }
 
 .leaderboard-link-row {
+  display: grid;
+  grid-template-columns: 44px 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: 0;
+  border-radius: 9px;
   text-decoration: none;
   color: inherit;
-  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+  transition: border-color 140ms ease, background 140ms ease;
 }
 
 .leaderboard-link-row:hover {
-  transform: translateY(-1px);
   border-color: #c5d9c9;
-  background: #f7fbf8;
+  background: #f4f9f5;
+}
+
+.leaderboard-link-row .rank-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  width: 40px;
+  height: 26px;
+  text-align: center;
+}
+
+.community-person-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.community-person-link:hover {
+  color: #1f6b4b;
+  text-decoration: underline;
+}
+
+a.sidebar-profile {
+  text-decoration: none;
+  color: inherit;
 }
 
 .podium-medal-icon {

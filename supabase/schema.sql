@@ -336,6 +336,7 @@ create policy "Profiles visible to self and connections"
   on public.profiles for select to authenticated
   using (
     id = auth.uid()
+    or profile_public = true
     or public.are_friends(auth.uid(), id)
     or exists (
       select 1 from public.friend_requests as request

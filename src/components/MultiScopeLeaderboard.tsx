@@ -400,8 +400,11 @@ export default function MultiScopeLeaderboard({
       )}
 
       {/* Leaderboard Entries */}
-      <div className="leaderboard-list" role="tabpanel">
-        {loading ? (
+      <div
+        className={`leaderboard-list ${loading && board ? "leaderboard-list-loading" : ""}`}
+        role="tabpanel"
+      >
+        {loading && !board ? (
           <div className="leaderboard-empty-box">Loading rankings…</div>
         ) : !board || board.entries.length === 0 ? (
           <div className="leaderboard-empty-box">
@@ -597,7 +600,7 @@ export default function MultiScopeLeaderboard({
                 Join with Classroom Invite Code
                 <input
                   type="text"
-                  placeholder="e.g. CLS-MA1521T4"
+                  placeholder="e.g. CLS-4AMATH01"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value)}
                   required
@@ -620,20 +623,20 @@ export default function MultiScopeLeaderboard({
                 <input
                   type="text"
                   maxLength={80}
-                  placeholder="e.g. MA1521 Tutorial T04"
+                  placeholder="e.g. Sec 4 A-Math Class 4E2"
                   value={newClassName}
                   onChange={(e) => setNewClassName(e.target.value)}
                   required
                 />
               </label>
               <label>
-                Module Code (optional)
+                Course / Subject / Level (optional)
                 <input
                   type="text"
                   maxLength={20}
-                  placeholder="e.g. MA1521"
+                  placeholder="e.g. Sec 4 A-Math, H2 Math"
                   value={newClassModule}
-                  onChange={(e) => setNewClassModule(e.target.value.toUpperCase())}
+                  onChange={(e) => setNewClassModule(e.target.value)}
                 />
               </label>
               <button

@@ -6,7 +6,6 @@ import {
   Award,
   Bell,
   BookOpen,
-  ChevronDown,
   CircleHelp,
   FileText,
   Flame,
@@ -46,7 +45,6 @@ const PAPER_HISTORY_STORAGE_KEY = "rankwise-marked-papers-v1";
 const PAPER_HISTORY_MIGRATION_USER_KEY = `${PAPER_HISTORY_STORAGE_KEY}-migrated-user`;
 const USER_PREFERENCES_STORAGE_KEY = "rankwise-preferences-v1";
 const USER_PREFERENCES_CHANGE_EVENT = "rankwise-preferences-change";
-const NUS_MODULE_CODE_PATTERN = /^[A-Z]{2,5}\d{4}[A-Z]?$/;
 
 type UserPreferences = {
   theme: "light" | "dark";
@@ -64,7 +62,7 @@ const DEFAULT_PREFERENCES: UserPreferences = {
   theme: "light",
   accent: "#287a58",
   density: "comfortable",
-  displayName: "NUS Student",
+  displayName: "Student",
 };
 
 const DEFAULT_USER_PREFERENCES_SNAPSHOT: UserPreferencesSnapshot = {
@@ -73,7 +71,7 @@ const DEFAULT_USER_PREFERENCES_SNAPSHOT: UserPreferencesSnapshot = {
 };
 
 const ACCENT_PRESETS = [
-  { name: "NUS green", value: "#287a58" },
+  { name: "Forest green", value: "#287a58" },
   { name: "Ocean blue", value: "#2563a6" },
   { name: "Indigo", value: "#5b55b7" },
   { name: "Berry", value: "#ad4965" },
@@ -693,7 +691,11 @@ function PaperHistoryList({
         >
           <summary className="paper-history-summary">
             <span className="history-paper-copy">
-              <strong>{paper.moduleCode} · {paper.subject}</strong>
+              <strong>
+                {paper.moduleCode && paper.moduleCode !== "General"
+                  ? `${paper.moduleCode} · ${paper.subject}`
+                  : paper.subject}
+              </strong>
               <span>
                 {paper.fileName} ·{" "}
                 {new Date(paper.markedAt).toLocaleDateString("en-SG", {
@@ -1094,7 +1096,7 @@ export default function Home() {
 
   const preferences = preferencesSnapshot.preferences;
   const displayName =
-    accountName || preferences.displayName.trim() || "NUS Student";
+    accountName || preferences.displayName.trim() || "Student";
   const profileInitials = getInitials(displayName);
   const searchTerm = searchQuery.trim().toLowerCase();
   const matchingPapers = paperHistory.filter(
@@ -1209,14 +1211,9 @@ export default function Home() {
     setResult(null);
     setResultPaperId(null);
 
-    const normalizedModuleCode = moduleCode.trim().toUpperCase();
-    if (!subject.trim() || !normalizedModuleCode) {
-      setError("Enter the subject and NUS module code before submitting for marking.");
-      return;
-    }
-
-    if (!NUS_MODULE_CODE_PATTERN.test(normalizedModuleCode)) {
-      setError("Enter an NUSMods module code, such as CS1010S or MA1521.");
+    const normalizedModuleCode = moduleCode.trim() || "General";
+    if (!subject.trim()) {
+      setError("Enter the subject before submitting for marking.");
       return;
     }
 
@@ -1334,7 +1331,7 @@ export default function Home() {
     : null;
   const weeklyGoalProgress = Math.min(weekPapers.length, 5);
   const modulesPracticed = new Set(
-    paperHistory.map((paper) => paper.moduleCode),
+    paperHistory.map((paper) => paper.subject.trim().toLowerCase() || paper.moduleCode),
   ).size;
 
   function updateCurrentMistakeMastery(
@@ -1433,10 +1430,6 @@ export default function Home() {
           <UsersRound size={18} />
           <span>Study community</span>
         </Link>
-        <Link className="nav-item community-nav-link" href="/profile">
-          <Award size={18} />
-          <span>Profile &amp; Medals</span>
-        </Link>
 
         <div className="sidebar-label sidebar-label-lower">Your progress</div>
         <div className="sidebar-progress">
@@ -1462,14 +1455,19 @@ export default function Home() {
           <Settings2 size={18} />
           <span>Settings</span>
         </button>
-        <button className="sidebar-profile" onClick={openSettings}>
+        <Link
+          className="sidebar-profile"
+          href="/profile"
+          title="Open your profile and medals"
+          onClick={() => setMobileNavOpen(false)}
+        >
           <span className="avatar avatar-green">{profileInitials}</span>
           <div className="profile-copy">
             <strong>{displayName}</strong>
-            <span>{accountName ? "Supabase account" : "NUS student profile"}</span>
+            <span>View profile &amp; medals</span>
           </div>
-          <ChevronDown size={16} className="profile-chevron" />
-        </button>
+          <ArrowRight size={15} className="profile-chevron" />
+        </Link>
       </aside>
 
       {mobileNavOpen && (
@@ -1635,7 +1633,7 @@ export default function Home() {
                 <div>
                   <div className="eyebrow">
                     <span className="eyebrow-dot" />
-                    YOUR NUS PRACTICE
+                    YOUR PRACTICE ARCHIVE
                   </div>
                   <h1>Your paper <span>archive.</span></h1>
                   <p className="welcome-copy">
@@ -1659,7 +1657,7 @@ export default function Home() {
                   </div>
                   <div className="stat-number">{paperHistory.length}</div>
                   <div className="stat-label">Marked papers</div>
-                  <div className="stat-foot">{modulesPracticed} NUS modules practiced</div>
+                  <div className="stat-foot">{modulesPracticed} subjects practiced</div>
                 </article>
                 <article className="stat-card">
                   <div className="stat-top">
@@ -1740,11 +1738,11 @@ export default function Home() {
             <div>
               <div className="eyebrow">
                 <span className="eyebrow-dot" />
-                YOUR NUS LEARNING SPACE
+                YOUR LEARNING SPACE
               </div>
               <h1>Small steps, <span>big progress.</span></h1>
               <p className="welcome-copy">
-                Your NUS modules, your practice, and a clearer view of your progress.
+                Your subjects, your practice papers, and a clearer view of your progress.
               </p>
             </div>
             <button
@@ -1776,7 +1774,7 @@ export default function Home() {
               </div>
               <div className="stat-number">{paperHistory.length}</div>
               <div className="stat-label">Marked papers</div>
-              <div className="stat-foot">{modulesPracticed} NUS modules practiced</div>
+              <div className="stat-foot">{modulesPracticed} subjects practiced</div>
             </article>
             <article className="stat-card average-stat">
               <div className="stat-top">
@@ -1841,7 +1839,7 @@ export default function Home() {
                   <div>
                     <div className="section-kicker"><span className="sparkle-kicker"><Sparkles size={13} /></span> PRACTICE STUDIO</div>
                     <h2>Upload your script</h2>
-                    <p>Get a score and targeted mistake feedback for your NUS module.</p>
+                    <p>Get a score and targeted mistake feedback for any subject — secondary school to university.</p>
                   </div>
                   <div className="difficulty-pill"><span /> PDF marking · /100</div>
                 </div>
@@ -1859,35 +1857,25 @@ export default function Home() {
                         value={subject}
                         onChange={(event) => setSubject(event.target.value)}
                         maxLength={120}
-                        placeholder="e.g. Data Structures"
+                        placeholder="e.g. Additional Mathematics, Physics, Calculus"
                         autoComplete="off"
                         required
                       />
                     </div>
                     <div className="module-field">
                       <label className="field-label" htmlFor="module-code">
-                        MODULE CODE <span className="required-label">required</span>
+                        LEVEL / COURSE <span className="optional-label">optional</span>
                       </label>
                       <input
                         id="module-code"
                         className="scheme-input metadata-input"
                         type="text"
                         value={moduleCode}
-                        onChange={(event) => setModuleCode(event.target.value.toUpperCase())}
+                        onChange={(event) => setModuleCode(event.target.value)}
                         maxLength={120}
-                        placeholder="e.g. CS1010S"
-                        pattern="[A-Za-z]{2,5}[0-9]{4}[A-Za-z]?"
-                        title="Use an NUSMods module code, such as CS1010S or MA1521."
+                        placeholder="e.g. Sec 4 O-Level, H2 Math, Year 1"
                         autoComplete="off"
-                        required
                       />
-                      <span className="module-code-help">
-                        Use the module code listed in{" "}
-                        <a href="https://nusmods.com/" target="_blank" rel="noreferrer">
-                          NUSMods
-                        </a>
-                        .
-                      </span>
                     </div>
                   </div>
 
@@ -2158,7 +2146,7 @@ export default function Home() {
               <section className="paper-history-card" id="paper-history">
                 <div className="paper-history-heading">
                   <div>
-                    <div className="section-kicker">YOUR NUS PRACTICE</div>
+                    <div className="section-kicker">YOUR PRACTICE</div>
                     <h2>Recent marked papers</h2>
                   </div>
                   <span className="paper-history-count">
@@ -2205,7 +2193,7 @@ export default function Home() {
           </div>
 
           <footer className="page-footer">
-            <span>Made for curious NUS minds.</span>
+            <span>Made for curious learners everywhere.</span>
             <span>Take your time. You&apos;re doing great. <span className="footer-heart">♥</span></span>
           </footer>
             </>
@@ -2272,7 +2260,7 @@ export default function Home() {
                   onChange={(event) =>
                     saveUserPreferences({ displayName: event.target.value })
                   }
-                  placeholder="NUS Student"
+                  placeholder="Student"
                 />
               </div>
 

@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ExamDNA | NUS study progress",
+  title: "ExamDNA | Study progress & AI exam tutor",
   description:
-    "Mark NUS module practice papers, review mistakes, and track your learning XP with ExamDNA.",
+    "Mark practice papers from secondary school to university, diagnose mistakes, and track your learning XP with ExamDNA.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

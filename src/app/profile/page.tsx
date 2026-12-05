@@ -365,7 +365,7 @@ export default function MyProfilePage() {
     setNotice("");
     try {
       if (!supabase) {
-        setNotice("Demo account already has verified NUS & Singapore status.");
+        setNotice("Demo account already has verified school & Singapore status.");
         return;
       }
       const { data, error: verifyErr } = await supabase.rpc("verify_my_school_by_email");
@@ -378,7 +378,7 @@ export default function MyProfilePage() {
         await loadOwnProfile();
       } else {
         setError(
-          "Your sign-in email domain did not match a verified Singapore school domain (e.g. @u.nus.edu, @e.ntu.edu.sg, @smu.edu.sg). Self-entered school names cannot grant verified membership.",
+          "Your sign-in email domain did not match a verified Singapore school domain (secondary school, JC, polytechnic, or university). Self-entered school names cannot grant verified membership.",
         );
       }
     } catch (cause) {
@@ -562,7 +562,7 @@ export default function MyProfilePage() {
                   <textarea
                     rows={2}
                     maxLength={240}
-                    placeholder="e.g. Year 2 Computer Science at NUS · Preparing for CS2040S & MA1521"
+                    placeholder="e.g. Sec 4 O-Level student preparing for A-Math & Physics, or Year 2 CS undergrad"
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                   />
@@ -574,7 +574,7 @@ export default function MyProfilePage() {
                     <input
                       type="text"
                       maxLength={120}
-                      placeholder="e.g. National University of Singapore"
+                      placeholder="e.g. Raffles Institution, Hwa Chong Institution, or your school/university"
                       value={schoolName}
                       onChange={(e) => setSchoolName(e.target.value)}
                     />

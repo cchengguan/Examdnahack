@@ -17,6 +17,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import SupabaseAuthForm from "@/components/SupabaseAuthForm";
+import UserAvatar from "@/components/UserAvatar";
 
 const SHARE_BUCKET = "study-shares";
 const MAX_SHARED_FILE_BYTES = 10 * 1024 * 1024;
@@ -69,6 +70,8 @@ type LocalPaper = {
 type Profile = {
   id: string;
   display_name: string;
+  username?: string | null;
+  avatar_url?: string | null;
 };
 
 function isLocalPaper(value: unknown): value is LocalPaper {
@@ -105,7 +108,7 @@ export default function CommunityPage() {
   const [groups, setGroups] = useState<StudyGroup[]>([]);
   const [sharedPapers, setSharedPapers] = useState<SharedPaper[]>([]);
   const [sharedFiles, setSharedFiles] = useState<SharedFile[]>([]);
-  const [profiles, setProfiles] = useState<Record<string, string>>({});
+  const [profiles, setProfiles] = useState<Record<string, Profile>>({});
   const [papersUserId, setPapersUserId] = useState<string | null>(null);
   const accountPapers =
     user && papersUserId === user.id ? papers : [];
@@ -172,7 +175,7 @@ export default function CommunityPage() {
 
     const profileResult = await supabase
       .from("profiles")
-      .select("id,display_name")
+      .select("id,display_name,username,avatar_url")
       .in("id", [...profileIds]);
     if (profileResult.error) throw profileResult.error;
 
@@ -180,7 +183,7 @@ export default function CommunityPage() {
       Object.fromEntries(
         ((profileResult.data ?? []) as Profile[]).map((profile) => [
           profile.id,
-          profile.display_name,
+          profile,
         ]),
       ),
     );
@@ -287,9 +290,16 @@ export default function CommunityPage() {
   );
 
   function personName(id: string) {
-    return id === user?.id
-      ? "You"
-      : profiles[id] || "ExamDNA student";
+    if (id === user?.id) return "You";
+    const profile = profiles[id];
+    const display = profile?.display_name?.trim();
+    if (display) return display;
+    if (profile?.username?.trim()) return `@${profile.username.trim()}`;
+    return "Student";
+  }
+
+  function personAvatar(id: string) {
+    return profiles[id]?.avatar_url ?? null;
   }
 
   async function refresh(currentUser = user) {
@@ -596,7 +606,14 @@ export default function CommunityPage() {
                 <h3>Requests for you <span>{incomingRequests.length}</span></h3>
                 {incomingRequests.length ? incomingRequests.map((request) => (
                   <div className="community-list-row" key={request.id}>
-                    <span>{personName(request.sender_id)}</span>
+                    <Link href={`/profile/${request.sender_id}`} className="community-person-link">
+                      <UserAvatar
+                        name={personName(request.sender_id)}
+                        avatarUrl={personAvatar(request.sender_id)}
+                        size="sm"
+                      />
+                      <span>{personName(request.sender_id)}</span>
+                    </Link>
                     <div className="community-row-actions">
                       <button aria-label="Accept friend request" className="community-icon-button" disabled={busy} onClick={() => void updateFriendRequest(request.id, true)}><Check size={17} /></button>
                       <button aria-label="Decline friend request" className="community-icon-button community-icon-danger" disabled={busy} onClick={() => void updateFriendRequest(request.id, false)}><X size={17} /></button>
@@ -608,19 +625,37 @@ export default function CommunityPage() {
                   const friendId = friend.sender_id === user.id ? friend.recipient_id : friend.sender_id;
                   return (
                     <div className="community-list-row" key={friend.id}>
-                      <Link href={`/profile/${friendId}`} className="community-profile-link">
-                        {personName(friendId)}
+                      <Link href={`/profile/${friendId}`} className="community-person-link">
+                        <UserAvatar
+                          name={personName(friendId)}
+                          avatarUrl={personAvatar(friendId)}
+                          size="sm"
+                        />
+                        <span>{personName(friendId)}</span>
                       </Link>
                       <Link href={`/profile/${friendId}`} className="community-pill">
-                        View Medals
+                        View profile
                       </Link>
                     </div>
                   );
                 }) : <p className="community-empty">Accepted connections will appear here.</p>}
                 {outgoingRequests.length > 0 && (
-                  <p className="community-subtle">
-                    {outgoingRequests.length} outgoing request{outgoingRequests.length === 1 ? "" : "s"} awaiting a reply.
-                  </p>
+                  <>
+                    <h3>Sent requests <span>{outgoingRequests.length}</span></h3>
+                    {outgoingRequests.map((request) => (
+                      <div className="community-list-row" key={request.id}>
+                        <Link href={`/profile/${request.recipient_id}`} className="community-person-link">
+                          <UserAvatar
+                            name={personName(request.recipient_id)}
+                            avatarUrl={personAvatar(request.recipient_id)}
+                            size="sm"
+                          />
+                          <span>{personName(request.recipient_id)}</span>
+                        </Link>
+                        <span className="community-pill">Pending</span>
+                      </div>
+                    ))}
+                  </>
                 )}
               </section>
 
