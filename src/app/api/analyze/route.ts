@@ -552,7 +552,7 @@ export async function POST(request: Request) {
     }
 
     const contentHash = createHash("sha256")
-      .update(normalizedModuleCode)
+      .update(normalizedCourseLevel)
       .update(":")
       .update(pdfBytes)
       .digest("hex");
