@@ -4294,3 +4294,1407 @@ body {
     font-size: 11px;
   }
 }
+
+
+/* ==========================================================================
+   ExamDNA Extension: Multi-Scope Leaderboards, 3D Medals & Student Profiles
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.avatar-large {
+  width: 74px;
+  height: 74px;
+  font-size: 22px;
+}
+
+.avatar-photo {
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid #dce6de;
+  background: #edf3ed;
+}
+
+.avatar-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Multi-scope leaderboard */
+.multi-leaderboard-card {
+  padding: 18px 18px 16px;
+}
+
+.leaderboard-full-view {
+  display: grid;
+  gap: 18px;
+}
+
+.leaderboard-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.period-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid #e3e9e3;
+  border-radius: 9px;
+  background: #f6f8f5;
+  gap: 2px;
+}
+
+.period-pill {
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #6b7a70;
+  background: transparent;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.period-pill-active {
+  color: #1c3a2f;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(25, 55, 45, 0.08);
+}
+
+.leaderboard-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0 12px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f2f5f1;
+  border: 1px solid #e6ece5;
+}
+
+.leaderboard-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #5c6e63;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.leaderboard-tab:hover {
+  color: #19372d;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.leaderboard-tab-active {
+  color: #f7faf6;
+  background: #19372d;
+  box-shadow: 0 2px 6px rgba(25, 55, 45, 0.22);
+}
+
+.xp-transparency-box {
+  margin: 0 0 12px;
+  padding: 11px 13px;
+  border: 1px solid #d5e5d8;
+  border-radius: 9px;
+  background: #f3f9f4;
+  color: #2c4638;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.xp-transparency-box strong {
+  color: #19372d;
+}
+
+.xp-transparency-box p {
+  margin: 4px 0 0;
+}
+
+.classroom-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.classroom-select-wrap {
+  flex: 1 1 160px;
+}
+
+.classroom-select-wrap select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #dce4dc;
+  border-radius: 8px;
+  background: #fbfcfa;
+  color: #23352b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.classroom-none-label {
+  font-size: 11px;
+  color: #7c8980;
+  flex: 1;
+}
+
+.classroom-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #cde0d1;
+  border-radius: 8px;
+  background: #eef6ef;
+  color: #1e573e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.classroom-manage-btn:hover {
+  background: #e1efe3;
+}
+
+.classroom-code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid #e4e9e4;
+  border-radius: 8px;
+  background: #fff;
+  color: #4f6156;
+  font-size: 10px;
+}
+
+.singapore-disclaimer {
+  margin: -4px 0 10px;
+  font-size: 10px;
+  color: #79877e;
+  line-height: 1.45;
+}
+
+.leaderboard-link-row {
+  text-decoration: none;
+  color: inherit;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.leaderboard-link-row:hover {
+  transform: translateY(-1px);
+  border-color: #c5d9c9;
+  background: #f7fbf8;
+}
+
+.podium-medal-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.rank-number.rank-1 {
+  color: #8f6308;
+  background: linear-gradient(135deg, #fef0b2, #e8be4a);
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+
+.rank-number.rank-2 {
+  color: #4b5968;
+  background: linear-gradient(135deg, #f3f6f9, #cfd7e0);
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+
+.rank-number.rank-3 {
+  color: #7c421c;
+  background: linear-gradient(135deg, #f6d3b6, #d08c5b);
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+
+.student-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.you-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #237b58;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.student-handle-line {
+  display: block;
+  font-size: 10px;
+  color: #7f8d84;
+}
+
+.leaderboard-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lb-badge-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.lb-badge-gold {
+  background: linear-gradient(135deg, #fde89a, #d89f26);
+  color: #5b3d00;
+}
+
+.lb-badge-silver {
+  background: linear-gradient(135deg, #f4f6f8, #b7c3cf);
+  color: #364351;
+}
+
+.lb-badge-bronze {
+  background: linear-gradient(135deg, #f3c8a4, #b96e3b);
+  color: #55280d;
+}
+
+.lb-badge-other {
+  background: linear-gradient(135deg, #cfead5, #3a835d);
+  color: #123825;
+}
+
+.leaderboard-empty-box {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 18px;
+  border: 1px dashed #d7e2d8;
+  border-radius: 10px;
+  background: #fafcfa;
+  color: #5d6e63;
+}
+
+.leaderboard-empty-box strong {
+  color: #22352a;
+  font-size: 13px;
+}
+
+.leaderboard-empty-box p {
+  margin: 0;
+  max-width: 380px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #76857b;
+}
+
+.leaderboard-empty-actions {
+  margin-top: 6px;
+}
+
+.leaderboard-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #edf0ec;
+}
+
+.pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid #dce4dc;
+  border-radius: 7px;
+  background: #fff;
+  color: #294235;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pagination-status {
+  font-size: 11px;
+  color: #77857c;
+}
+
+.footer-profile-link {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: #237b58;
+  text-decoration: none;
+}
+
+.footer-profile-link:hover {
+  text-decoration: underline;
+}
+
+/* Profile pages */
+.profile-container {
+  max-width: 1040px;
+}
+
+.profile-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.community-profile-link {
+  color: #1f3c30;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.community-profile-link:hover {
+  color: #237b58;
+  text-decoration: underline;
+}
+
+.profile-hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px;
+  margin-bottom: 18px;
+  border: 1px solid #e4eae4;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ffffff 0%, #f5faf6 100%);
+  box-shadow: 0 4px 14px rgba(25, 55, 45, 0.04);
+}
+
+.profile-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.profile-avatar-upload-wrap {
+  position: relative;
+}
+
+.avatar-upload-pill {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #19372d;
+  color: #f4f8f4;
+  cursor: pointer;
+}
+
+.profile-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.profile-name-row h1 {
+  margin: 0;
+  font-size: 24px;
+  color: #19372d;
+  letter-spacing: -0.5px;
+}
+
+.profile-handle {
+  font-size: 13px;
+  color: #708277;
+  font-weight: 500;
+}
+
+.profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #19372d;
+  color: #d6eed0;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.profile-bio-text {
+  margin: 6px 0 10px;
+  color: #536459;
+  font-size: 13px;
+  max-width: 600px;
+  line-height: 1.5;
+}
+
+.profile-trust-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trust-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.trust-pill-verified {
+  background: #e7f4ea;
+  color: #1e6242;
+  border: 1px solid #cce5d2;
+}
+
+.trust-pill-unverified {
+  background: #f5f6f4;
+  color: #6b766f;
+  border: 1px solid #e2e6e2;
+}
+
+.trust-pill-xp {
+  background: #fdf6e3;
+  color: #825c0b;
+  border: 1px solid #f0dfaf;
+}
+
+.privacy-assurance-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  border: 1px solid #dce8de;
+  border-radius: 10px;
+  background: #f5faf6;
+  color: #2f4b3b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.profile-private-card {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 40px 24px;
+  color: #4f6056;
+}
+
+.profile-settings-card {
+  margin-top: 22px;
+}
+
+.school-verification-box {
+  padding: 14px;
+  border: 1px solid #e3e9e3;
+  border-radius: 10px;
+  background: #fafcfa;
+  display: grid;
+  gap: 10px;
+}
+
+.school-verify-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.school-verify-row p {
+  margin: 0;
+  font-size: 11px;
+  color: #6b7a70;
+  max-width: 520px;
+  line-height: 1.45;
+}
+
+.profile-toggles {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.checkbox-inline-field {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #2f4136;
+  cursor: pointer;
+}
+
+.checkbox-inline-field input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #237b58;
+}
+
+/* ==========================================================================
+   Achievement Gallery & Interactive 3D Medal Component
+   ========================================================================== */
+
+.achievement-gallery-section {
+  display: grid;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid #e6ece6;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(25, 55, 45, 0.03);
+}
+
+.gallery-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gallery-top-bar h2 {
+  margin: 6px 0 4px;
+  font-size: 20px;
+  color: #19372d;
+}
+
+.gallery-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: #77857c;
+}
+
+.gallery-top-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gallery-subsection {
+  display: grid;
+  gap: 14px;
+}
+
+.gallery-pinned-strip {
+  padding: 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f6faf6 0%, #fbfaf3 100%);
+  border: 1px solid #e1eadf;
+}
+
+.gallery-subsection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #edf1ed;
+}
+
+.gallery-subsection-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  color: #1f392e;
+}
+
+.gallery-subsection-head span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #77877d;
+}
+
+.gallery-empty-state {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 26px 18px;
+  border: 1px dashed #d8e3d9;
+  border-radius: 11px;
+  background: #fafcfa;
+  color: #6b7c71;
+}
+
+.gallery-empty-state strong {
+  color: #23382c;
+  font-size: 13px;
+}
+
+.gallery-empty-state p {
+  margin: 0;
+  font-size: 11px;
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+.medal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.medal-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px 14px;
+  border: 1px solid #e8ede8;
+  border-radius: 14px;
+  background: #fcfdfc;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.medal-card-wrapper:hover {
+  border-color: #c8dbc9;
+  box-shadow: 0 6px 18px rgba(25, 55, 45, 0.06);
+}
+
+/* 3D Medal Scene */
+.medal-scene {
+  position: relative;
+  width: 176px;
+  height: 196px;
+  perspective: 1000px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.medal-scene:focus-visible {
+  outline: 3px solid rgba(35, 123, 88, 0.45);
+  outline-offset: 6px;
+  border-radius: 16px;
+}
+
+.medal-ribbon {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 24px;
+  background: linear-gradient(90deg, #19372d 0%, #2b6e51 50%, #19372d 100%);
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  z-index: 1;
+}
+
+.medal-rotator {
+  position: relative;
+  top: 18px;
+  width: 176px;
+  height: 176px;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.medal-scene.medal-is-flipped .medal-rotator {
+  transform: rotateY(180deg);
+}
+
+.medal-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  box-shadow:
+    0 12px 24px rgba(20, 38, 30, 0.18),
+    inset 0 2px 4px rgba(255, 255, 255, 0.65),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.22);
+}
+
+.medal-front {
+  overflow: hidden;
+}
+
+/* Subtle metallic specular sheen */
+.medal-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    130deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0) 55%,
+    rgba(0, 0, 0, 0.09) 100%
+  );
+  pointer-events: none;
+}
+
+.medal-bezel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  padding: 7px;
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.2);
+  display: grid;
+  place-items: center;
+}
+
+.medal-emboss-ring {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px;
+  text-align: center;
+}
+
+.medal-front-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.medal-emblem {
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.5));
+}
+
+.medal-tier-engraving {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.medal-front-subtitle {
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.85;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.medal-flip-cue {
+  position: absolute;
+  bottom: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+  z-index: 2;
+}
+
+/* Distinct metallic finishes */
+.medal-tier-gold .medal-front {
+  background: radial-gradient(circle at 30% 25%, #fff3b8 0%, #ecc04c 48%, #b37d14 100%);
+  color: #543700;
+}
+
+.medal-tier-silver .medal-front {
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, #d4dce4 50%, #8e9ba8 100%);
+  color: #2f3b47;
+}
+
+.medal-tier-bronze .medal-front {
+  background: radial-gradient(circle at 30% 25%, #f9d8bc 0%, #cc814d 52%, #85461f 100%);
+  color: #4a230a;
+}
+
+.medal-tier-other .medal-front {
+  background: radial-gradient(circle at 30% 25%, #d6f1dc 0%, #3d8b63 52%, #194d34 100%);
+  color: #f4fbf5;
+}
+
+/* Back face of medal */
+.medal-back {
+  transform: rotateY(180deg);
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, #f1f5f1 70%, #dfe7e0 100%);
+  border: 4px solid #c5d5c8;
+  color: #1f3328;
+}
+
+.medal-tier-gold .medal-back {
+  border-color: #d7a939;
+}
+
+.medal-tier-silver .medal-back {
+  border-color: #adb8c4;
+}
+
+.medal-tier-bronze .medal-back {
+  border-color: #bf7a4a;
+}
+
+.medal-back-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 5px;
+  padding: 10px 12px;
+  width: 100%;
+}
+
+.medal-back-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #19372d;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.medal-back-org {
+  margin: 0;
+  font-size: 9.5px;
+  color: #5b6c61;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.medal-back-year {
+  font-size: 9px;
+  font-weight: 600;
+  color: #7c8a81;
+}
+
+.medal-details-trigger {
+  margin-top: 3px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #19372d;
+  color: #f7faf7;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.medal-details-trigger:hover {
+  background: #237b58;
+}
+
+/* Reduced motion support: cross-fade instead of 3D flip */
+@media (prefers-reduced-motion: reduce) {
+  .medal-rotator {
+    transition: none;
+    transform: none !important;
+  }
+  .medal-face {
+    transition: opacity 120ms ease;
+  }
+  .medal-back {
+    transform: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .medal-scene.medal-is-flipped .medal-front {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .medal-scene.medal-is-flipped .medal-back {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Medal caption & controls below coin */
+.medal-caption {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+
+.medal-caption-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.medal-caption-header strong {
+  font-size: 12px;
+  color: #1f3328;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.medal-pinned-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #e6f3e8;
+  color: #1f6041;
+  font-size: 9px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.medal-caption-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.medal-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.medal-status-verified {
+  background: #e6f4ea;
+  color: #1e6242;
+}
+
+.medal-status-pending {
+  background: #fef5e1;
+  color: #8f620a;
+}
+
+.medal-status-unverified {
+  background: #f0f2f0;
+  color: #65726a;
+}
+
+.medal-status-rejected {
+  background: #fcebe8;
+  color: #9e3d2f;
+}
+
+.medal-visibility-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: #77867c;
+}
+
+.medal-caption-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.medal-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border: 1px solid #e1e8e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #46594e;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.medal-mini-btn:hover:not(:disabled) {
+  border-color: #aac5b0;
+  color: #19372d;
+}
+
+.medal-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.medal-mini-btn-active {
+  background: #eef6ef;
+  border-color: #b7d3bc;
+  color: #1c5a3e;
+}
+
+/* Modals */
+.examdna-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.examdna-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  background: rgba(16, 33, 26, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.examdna-modal-card {
+  position: relative;
+  z-index: 61;
+  width: min(520px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid #e1e9e2;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(15, 34, 26, 0.25);
+  display: grid;
+  gap: 14px;
+}
+
+.examdna-modal-wide {
+  width: min(640px, 100%);
+}
+
+.examdna-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.examdna-modal-header h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  color: #19372d;
+}
+
+.modal-policy-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f5f9f5;
+  border: 1px solid #dce8de;
+  font-size: 11.5px;
+  color: #365040;
+  line-height: 1.5;
+}
+
+.modal-divider {
+  border: 0;
+  border-top: 1px solid #e9ede9;
+  margin: 4px 0;
+}
+
+.medal-modal-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.medal-tier-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.medal-tier-chip-gold {
+  background: #fef1bc;
+  color: #6c4902;
+}
+
+.medal-tier-chip-silver {
+  background: #edf1f5;
+  color: #3c4a57;
+}
+
+.medal-tier-chip-bronze {
+  background: #fae2ce;
+  color: #6b3410;
+}
+
+.medal-tier-chip-other {
+  background: #e5f3e8;
+  color: #1c5a3e;
+}
+
+.medal-category-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #f4f6f4;
+  color: #5b6a60;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.medal-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f8faf8;
+  border: 1px solid #e8ede8;
+}
+
+.medal-detail-grid dt {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #7b8980;
+  margin-bottom: 3px;
+}
+
+.medal-detail-grid dd {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #203328;
+}
+
+.medal-evidence-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.medal-detail-description strong {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #7b8980;
+  margin-bottom: 5px;
+}
+
+.medal-detail-description p {
+  margin: 0;
+  font-size: 13px;
+  color: #324439;
+  line-height: 1.55;
+}
+
+.medal-verification-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #fff9eb;
+  border: 1px solid #f0dfb0;
+  color: #73510a;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.medal-review-note {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f4f7f4;
+  font-size: 12px;
+  color: #31463a;
+}
+
+.medal-modal-footer,
+.achievement-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.medal-delete-btn {
+  background: #fcebe8;
+  color: #9e3d2f;
+  border: 1px solid #f3cbc3;
+}
+
+.medal-delete-btn:hover {
+  background: #f8dcd6;
+}
+
+.achievement-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.evidence-upload-field {
+  padding: 12px;
+  border: 1px dashed #cddbcd;
+  border-radius: 9px;
+  background: #f9fbf9;
+}
+
+.evidence-upload-field > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+/* Reviewer queue */
+.reviewer-queue-card {
+  padding: 16px;
+  border: 1px solid #d4e3d7;
+  border-radius: 12px;
+  background: #f5faf6;
+  display: grid;
+  gap: 12px;
+}
+
+.reviewer-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.reviewer-queue-head h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  color: #19372d;
+}
+
+.reviewer-queue-list {
+  display: grid;
+  gap: 10px;
+}
+
+.reviewer-queue-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e4ebe4;
+}
+
+.reviewer-queue-row strong {
+  display: block;
+  font-size: 13px;
+  color: #1d362b;
+}
+
+.reviewer-queue-row span {
+  font-size: 11px;
+  color: #6b7b71;
+}
+
+.reviewer-queue-row p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: #46574c;
+}
+
+.reviewer-queue-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .leaderboard-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .achievement-form-grid,
+  .medal-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

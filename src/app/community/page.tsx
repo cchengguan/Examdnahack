@@ -544,9 +544,14 @@ export default function CommunityPage() {
             <ArrowLeft size={16} /> ExamDNA
           </Link>
           {user && (
-            <button className="community-button community-button-quiet" onClick={signOut}>
-              <LogOut size={15} /> Sign out
-            </button>
+            <div className="profile-header-nav">
+              <Link className="community-button community-button-secondary" href="/profile">
+                My Profile &amp; Medals
+              </Link>
+              <button className="community-button community-button-quiet" onClick={signOut}>
+                <LogOut size={15} /> Sign out
+              </button>
+            </div>
           )}
         </header>
 
@@ -599,12 +604,19 @@ export default function CommunityPage() {
                   </div>
                 )) : <p className="community-empty">No incoming requests.</p>}
                 <h3>Your friends <span>{friends.length}</span></h3>
-                {friends.length ? friends.map((friend) => (
-                  <div className="community-list-row" key={friend.id}>
-                    <span>{personName(friend.sender_id === user.id ? friend.recipient_id : friend.sender_id)}</span>
-                    <span className="community-pill">Friends</span>
-                  </div>
-                )) : <p className="community-empty">Accepted connections will appear here.</p>}
+                {friends.length ? friends.map((friend) => {
+                  const friendId = friend.sender_id === user.id ? friend.recipient_id : friend.sender_id;
+                  return (
+                    <div className="community-list-row" key={friend.id}>
+                      <Link href={`/profile/${friendId}`} className="community-profile-link">
+                        {personName(friendId)}
+                      </Link>
+                      <Link href={`/profile/${friendId}`} className="community-pill">
+                        View Medals
+                      </Link>
+                    </div>
+                  );
+                }) : <p className="community-empty">Accepted connections will appear here.</p>}
                 {outgoingRequests.length > 0 && (
                   <p className="community-subtle">
                     {outgoingRequests.length} outgoing request{outgoingRequests.length === 1 ? "" : "s"} awaiting a reply.

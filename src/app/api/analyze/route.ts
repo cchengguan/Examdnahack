@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { ApiError, GoogleGenAI, type Part } from "@google/genai";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_PDF_SIZE_BYTES = 14 * 1024 * 1024;
@@ -336,6 +337,8 @@ function getSafeErrorDetail(error: unknown, apiKey: string): string {
 export async function POST(request: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let authedUserId: string | null = null;
+  let authedSupabase: SupabaseClient | null = null;
   if (supabaseUrl && supabaseKey) {
     const accessToken = request.headers
       .get("authorization")
@@ -348,6 +351,11 @@ export async function POST(request: Request) {
     }
 
     const supabase = createClient(supabaseUrl, supabaseKey, {
+      global: {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
       auth: {
         autoRefreshToken: false,
         detectSessionInUrl: false,
@@ -369,6 +377,8 @@ export async function POST(request: Request) {
         { status: 401 },
       );
     }
+    authedUserId = authResult.data.user.id;
+    authedSupabase = supabase;
   }
 
   const contentLength = Number(request.headers.get("content-length"));
@@ -552,6 +562,25 @@ export async function POST(request: Request) {
       );
     }
 
+    const contentHash = createHash("sha256")
+      .update(normalizedModuleCode)
+      .update(":")
+      .update(pdfBytes)
+      .digest("hex");
+
+    let duplicateSubmission = false;
+    if (authedSupabase && authedUserId) {
+      const { data: existingDup } = await authedSupabase
+        .from("marked_papers")
+        .select("id")
+        .eq("user_id", authedUserId)
+        .eq("content_hash", contentHash)
+        .limit(1);
+      if (existingDup && existingDup.length > 0) {
+        duplicateSubmission = true;
+      }
+    }
+
     const parts: Part[] = [
       { text: prompt },
       { text: "STUDENT WORK PDF:" },
@@ -611,6 +640,8 @@ export async function POST(request: Request) {
     return Response.json({
       ...result,
       markSchemeUsed: Boolean(markSchemePdf),
+      contentHash,
+      duplicateSubmission,
     });
   } catch (reviewError) {
     console.error("Tutor review request failed.", reviewError);

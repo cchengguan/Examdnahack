@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import {
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
+  Award,
   Bell,
   BookOpen,
   ChevronDown,
@@ -39,6 +38,7 @@ import {
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import SupabaseAuthForm from "@/components/SupabaseAuthForm";
+import MultiScopeLeaderboard from "@/components/MultiScopeLeaderboard";
 
 const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_PDF_SIZE_BYTES = 14 * 1024 * 1024;
@@ -96,6 +96,8 @@ type TutorResult = {
   };
   mistakes?: TutorMistake[];
   markSchemeUsed?: boolean;
+  contentHash?: string;
+  duplicateSubmission?: boolean;
 };
 
 type MasteryStatus = "mastered" | "revisit";
@@ -124,26 +126,11 @@ type MarkedPaper = {
   xpEarned: number;
   result: TutorResult;
   markSchemeFileName?: string;
+  contentHash?: string;
 };
 
 let cachedUserPreferences: UserPreferencesSnapshot | undefined;
 let cachedCurrentTime: number | undefined;
-
-const leaderboard = [
-  { name: "Olivia Chen", initials: "OC", points: 2_840, change: 2, color: "coral" },
-  { name: "Noah Williams", initials: "NW", points: 2_610, change: 0, color: "blue" },
-  { name: "Mia Patel", initials: "MP", points: 2_480, change: 1, color: "lavender" },
-  { name: "Ethan Kim", initials: "EK", points: 2_205, change: -1, color: "yellow" },
-  { name: "You", initials: "AJ", points: 0, change: 0, color: "green", current: true },
-];
-
-const monthlyLeaderboard = [
-  { name: "Olivia Chen", initials: "OC", points: 11_840, change: 3, color: "coral" },
-  { name: "Mia Patel", initials: "MP", points: 11_120, change: 2, color: "lavender" },
-  { name: "Noah Williams", initials: "NW", points: 10_820, change: -1, color: "blue" },
-  { name: "You", initials: "AJ", points: 0, change: 0, color: "green", current: true },
-  { name: "Ethan Kim", initials: "EK", points: 9_640, change: -2, color: "yellow" },
-];
 
 function isTutorResult(value: unknown): value is TutorResult {
   if (!value || typeof value !== "object") return false;
@@ -235,7 +222,7 @@ function isMarkedPaper(value: unknown): value is MarkedPaper {
     paper.score >= 0 &&
     paper.score <= 100 &&
     typeof paper.xpEarned === "number" &&
-    paper.xpEarned === paper.score &&
+    (paper.xpEarned === paper.score || paper.xpEarned === 0) &&
     new Date(paper.markedAt).getTime() > 0 &&
     isTutorResult(paper.result) &&
     paper.result.score === paper.score
@@ -778,7 +765,6 @@ export default function Home() {
   const [resultPaperId, setResultPaperId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [range, setRange] = useState<"This week" | "This month">("This week");
   const [activeNav, setActiveNav] = useState("Overview");
   const [showScoreInfo, setShowScoreInfo] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -1059,7 +1045,13 @@ export default function Home() {
       const { error: saveError } = await supabase
         .from("marked_papers")
         .upsert(
-          { id: paper.id, user_id: userId, paper },
+          {
+            id: paper.id,
+            user_id: userId,
+            paper,
+            content_hash: paper.contentHash ?? null,
+            xp_awarded: paper.xpEarned,
+          },
           { onConflict: "id" },
         );
       if (saveError) throw saveError;
@@ -1288,6 +1280,11 @@ export default function Home() {
 
       const markedAt = new Date().toISOString();
       const paperId = crypto.randomUUID();
+      const isLocalDuplicate =
+        Boolean(data.contentHash) &&
+        paperHistory.some((p) => p.contentHash === data.contentHash);
+      const isDuplicate = Boolean(data.duplicateSubmission) || isLocalDuplicate;
+      const awardedXp = isDuplicate ? 0 : data.score;
       const markedPaper: MarkedPaper = {
         id: paperId,
         fileName: pdfFile.name,
@@ -1295,8 +1292,9 @@ export default function Home() {
         moduleCode: normalizedModuleCode,
         markedAt,
         score: data.score,
-        xpEarned: data.score,
-        result: data,
+        xpEarned: awardedXp,
+        result: { ...data, duplicateSubmission: isDuplicate },
+        ...(data.contentHash ? { contentHash: data.contentHash } : {}),
         ...(markSchemeFile
           ? { markSchemeFileName: markSchemeFile.name }
           : {}),
@@ -1321,8 +1319,6 @@ export default function Home() {
   const masterySummary = getMasterySummary(paperHistory);
   const weekPapers = getPapersForRange(paperHistory, "This week", currentTime);
   const monthPapers = getPapersForRange(paperHistory, "This month", currentTime);
-  const periodPapers = range === "This week" ? weekPapers : monthPapers;
-  const periodXp = periodPapers.reduce((total, paper) => total + paper.xpEarned, 0);
   const formattedToday = currentTime
     ? new Intl.DateTimeFormat("en-SG", {
         weekday: "long",
@@ -1340,13 +1336,6 @@ export default function Home() {
   const modulesPracticed = new Set(
     paperHistory.map((paper) => paper.moduleCode),
   ).size;
-  const displayedLeaderboard = (range === "This week" ? leaderboard : monthlyLeaderboard)
-    .map((student) =>
-      student.current ? { ...student, points: periodXp } : student,
-    )
-    .sort((left, right) => right.points - left.points);
-  const currentRank =
-    displayedLeaderboard.findIndex((student) => student.current) + 1;
 
   function updateCurrentMistakeMastery(
     mistakeIndex: number,
@@ -1443,6 +1432,10 @@ export default function Home() {
         <Link className="nav-item community-nav-link" href="/community">
           <UsersRound size={18} />
           <span>Study community</span>
+        </Link>
+        <Link className="nav-item community-nav-link" href="/profile">
+          <Award size={18} />
+          <span>Profile &amp; Medals</span>
         </Link>
 
         <div className="sidebar-label sidebar-label-lower">Your progress</div>
@@ -1616,7 +1609,27 @@ export default function Home() {
         </header>
 
         <div className="page-content">
-          {activeNav === "My practice" ? (
+          {activeNav === "Leaderboard" ? (
+            <section className="leaderboard-full-view">
+              <section className="welcome-row archive-welcome">
+                <div>
+                  <div className="eyebrow">
+                    <span className="eyebrow-dot" />
+                    MULTI-SCOPE RANKINGS
+                  </div>
+                  <h1>Compare progress, <span>fairly.</span></h1>
+                  <p className="welcome-copy">
+                    Switch between Classroom, verified School, Friends, and Singapore Rankings powered by your marked-paper XP.
+                  </p>
+                </div>
+                <Link className="help-button" href="/profile">
+                  <Award size={16} />
+                  My Profile &amp; Medals
+                </Link>
+              </section>
+              <MultiScopeLeaderboard localUserXp={totalXp} />
+            </section>
+          ) : activeNav === "My practice" ? (
             <section className="practice-archive">
               <section className="welcome-row archive-welcome">
                 <div>
@@ -2050,8 +2063,17 @@ export default function Home() {
                     </div>
                     <div className="earned-xp">
                       <Sparkles size={14} />
-                      <strong>+{result.score} XP earned</strong>
-                      <span>1 score point = 1 XP</span>
+                      {result.duplicateSubmission ? (
+                        <>
+                          <strong>+0 XP (duplicate script)</strong>
+                          <span>Re-uploading an identical script does not award additional XP</span>
+                        </>
+                      ) : (
+                        <>
+                          <strong>+{result.score} XP earned</strong>
+                          <span>1 score point = 1 XP</span>
+                        </>
+                      )}
                     </div>
                     <div className="mistake-panel">
                       <div className="mistake-panel-heading">
@@ -2173,57 +2195,7 @@ export default function Home() {
             </div>
 
             <aside className="secondary-column">
-              <section className="leaderboard-card" id="leaderboard">
-                <div className="leaderboard-title-row">
-                  <div>
-                    <div className="section-kicker">A LITTLE FRIENDLY MOTIVATION</div>
-                    <h2><Trophy size={19} /> Leaderboard</h2>
-                  </div>
-                  <button
-                    className="range-button"
-                    onClick={() => setRange(range === "This week" ? "This month" : "This week")}
-                    aria-label={`Switch leaderboard period, currently ${range}`}
-                  >
-                    {range}<ChevronDown size={14} />
-                  </button>
-                </div>
-                <div className="leaderboard-subtitle">
-                  NUS practice · Your XP is based on marked-paper scores
-                </div>
-                <div className="leaderboard-list">
-                  {displayedLeaderboard.map((student, index) => (
-                    <div
-                      className={`leaderboard-row ${student.current ? "current-user-row" : ""}`}
-                      key={student.name}
-                    >
-                      <div className={`rank-number ${index < 3 ? `rank-${index + 1}` : ""}`}>
-                        {index + 1}
-                      </div>
-                      <div className={`avatar avatar-${student.color}`}>{student.initials}</div>
-                      <div className="student-copy">
-                        <strong>{student.name}</strong>
-                        <span>{student.current ? "Your marked-paper XP" : "NUS student · sample"}</span>
-                      </div>
-                      <div className="points-copy">
-                        <strong>{student.points.toLocaleString()}</strong>
-                        <span>XP</span>
-                      </div>
-                      <span className={`rank-change ${student.change < 0 ? "rank-down" : ""}`}>
-                        {student.change > 0 ? <ArrowUpRight size={13} /> : student.change < 0 ? <ArrowDownRight size={13} /> : <span className="rank-steady">—</span>}
-                        {student.change !== 0 && Math.abs(student.change)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="your-rank-footer">
-                  <div className="rank-footer-icon"><Sparkles size={15} /></div>
-                  <p>
-                    You&apos;re <strong>#{currentRank}</strong> on this sample board with{" "}
-                    <strong>{periodXp.toLocaleString()} XP</strong> {range.toLowerCase()}.
-                  </p>
-                  <ArrowUpRight size={16} className="footer-arrow" />
-                </div>
-              </section>
+              <MultiScopeLeaderboard localUserXp={totalXp} compact />
 
               <div className="gentle-reminder">
                 <span className="reminder-sparkle"><Sparkles size={15} /></span>

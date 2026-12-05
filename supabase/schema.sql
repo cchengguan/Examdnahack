@@ -503,3 +503,12 @@ create policy "Uploaders can remove their own PDFs"
     bucket_id = 'study-shares'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+
+-- ==========================================================================
+-- ExamDNA Extension: Multi-Scope Leaderboards, Classrooms, Profiles & Medals
+-- (Mirrors supabase/migrations/20261205_leaderboard_achievements.sql)
+-- ==========================================================================
+-- Run supabase/migrations/20261205_leaderboard_achievements.sql in Supabase SQL Editor
+-- after this base schema to add schools, classrooms, achievements, 3D medal metadata,
+-- reviewer workflow RPCs, and multi-scope leaderboard RPCs.
