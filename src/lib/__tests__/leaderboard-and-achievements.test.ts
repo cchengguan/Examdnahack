@@ -5,6 +5,7 @@ import {
   canReviewAchievement,
   computeLeaderboard,
   evaluateExamDnaMilestones,
+  evaluateLeaderboardMedals,
 } from "../leaderboard-engine";
 import { validateExternalAchievementInput } from "../types";
 import {
@@ -222,4 +223,33 @@ test("8. ExamDNA milestones award verified system medals from marked papers", ()
   assert.ok(keys.has("distinction_90"));
   assert.ok(keys.has("mistake_master_5"));
   assert.ok(milestones.every((m) => m.verificationStatus === "verified"));
+});
+
+test("9. Leaderboard automatically awards verified podium medals (Gold/Silver/Bronze) when XP > 0", () => {
+  // Olivia is #1 across Classroom, School, Friends, and Singapore in demo records
+  const oliviaMedals = evaluateLeaderboardMedals({
+    userId: "student-olivia",
+    profiles: DEMO_PROFILES,
+    paperRecords: DEMO_PAPER_RECORDS,
+    classrooms: DEMO_CLASSROOMS,
+    friendships: DEMO_FRIENDSHIPS,
+    achievements: DEMO_ACHIEVEMENTS,
+  });
+
+  assert.ok(oliviaMedals.length >= 3);
+  assert.ok(oliviaMedals.every((m) => m.source === "examdna"));
+  assert.ok(oliviaMedals.every((m) => m.verificationStatus === "verified"));
+  assert.ok(oliviaMedals.every((m) => m.category === "Leaderboard Honour"));
+  assert.ok(oliviaMedals.some((m) => m.medalTier === "gold" && m.title.includes("#1")));
+
+  // User with 0 XP must NOT receive automatic leaderboard medals
+  const zeroXpMedals = evaluateLeaderboardMedals({
+    userId: DEMO_CURRENT_USER_ID,
+    profiles: DEMO_PROFILES,
+    paperRecords: DEMO_PAPER_RECORDS,
+    classrooms: DEMO_CLASSROOMS,
+    friendships: DEMO_FRIENDSHIPS,
+    achievements: DEMO_ACHIEVEMENTS,
+  });
+  assert.equal(zeroXpMedals.length, 0);
 });

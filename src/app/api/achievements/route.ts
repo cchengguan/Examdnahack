@@ -5,7 +5,19 @@ import {
   validateExternalAchievementInput,
   type Achievement,
 } from "@/lib/types";
-import { DEMO_ACHIEVEMENTS, DEMO_CURRENT_USER_ID } from "@/lib/demo-store";
+import {
+  DEMO_ACHIEVEMENTS,
+  DEMO_CLASSROOMS,
+  DEMO_CURRENT_USER_ID,
+  DEMO_FRIENDSHIPS,
+  DEMO_PAPER_RECORDS,
+  DEMO_PROFILES,
+} from "@/lib/demo-store";
+import {
+  evaluateExamDnaMilestones,
+  evaluateLeaderboardMedals,
+} from "@/lib/leaderboard-engine";
+import type { PaperXpRecord } from "@/lib/types";
 
 function mapDbAchievement(row: Record<string, unknown>): Achievement {
   return {
@@ -45,14 +57,39 @@ export async function GET(request: Request) {
   }
 
   if (!auth.configured) {
+    const demoLeaderMedals = evaluateLeaderboardMedals({
+      userId: DEMO_CURRENT_USER_ID,
+      profiles: DEMO_PROFILES,
+      paperRecords: [
+        ...DEMO_PAPER_RECORDS,
+        {
+          userId: DEMO_CURRENT_USER_ID,
+          score: 95,
+          xpEarned: 95,
+          markedAt: new Date().toISOString(),
+          contentHash: "demo-self-1",
+        },
+      ],
+      classrooms: DEMO_CLASSROOMS,
+      friendships: DEMO_FRIENDSHIPS,
+      achievements: DEMO_ACHIEVEMENTS,
+    });
+    const baseDemo = DEMO_ACHIEVEMENTS.filter(
+      (a) => a.userId === DEMO_CURRENT_USER_ID,
+    );
+    const existingKeys = new Set(baseDemo.map((a) => a.achievementKey).filter(Boolean));
+    const combined = [
+      ...baseDemo,
+      ...demoLeaderMedals.filter((m) => !existingKeys.has(m.achievementKey)),
+    ];
     return NextResponse.json({
-      achievements: DEMO_ACHIEVEMENTS.filter((a) => a.userId === DEMO_CURRENT_USER_ID),
+      achievements: combined,
       isDemoMode: true,
     });
   }
 
-  // Sync ExamDNA-earned achievements from verified marked_papers
-  await auth.supabase.rpc("sync_examdna_achievements");
+  // Sync ExamDNA-earned & leaderboard podium achievements from verified marked_papers
+  const { error: syncErr } = await auth.supabase.rpc("sync_examdna_achievements");
 
   const { data, error } = await auth.supabase
     .from("achievements")
@@ -65,6 +102,65 @@ export async function GET(request: Request) {
     .order("created_at", { ascending: false });
 
   if (error) {
+    const isMissingTable =
+      error.code === "42P01" ||
+      error.code === "PGRST205" ||
+      Boolean(syncErr && (syncErr.code === "PGRST202" || syncErr.message.includes("schema cache")));
+
+    if (isMissingTable) {
+      // Gracefully compute ExamDNA + leaderboard medals from the user's real marked_papers
+      const { data: papersData } = await auth.supabase
+        .from("marked_papers")
+        .select("paper,created_at")
+        .eq("user_id", auth.user.id);
+
+      const userPapers: PaperXpRecord[] = (papersData ?? []).map((row, idx) => {
+        const paper = (row.paper ?? {}) as Record<string, unknown>;
+        const score = Number(paper.score ?? 0);
+        const xpEarned = Number(paper.xpEarned ?? score);
+        return {
+          userId: auth.user.id,
+          score: Number.isFinite(score) ? score : 0,
+          xpEarned: Number.isFinite(xpEarned) ? xpEarned : 0,
+          markedAt:
+            typeof paper.markedAt === "string"
+              ? paper.markedAt
+              : String(row.created_at ?? new Date().toISOString()),
+          contentHash:
+            typeof paper.contentHash === "string" ? paper.contentHash : `p-${idx}`,
+        };
+      });
+
+      const milestoneMedals = evaluateExamDnaMilestones(auth.user.id, userPapers);
+      const fallbackProfiles = DEMO_PROFILES.map((p) =>
+        p.id === DEMO_CURRENT_USER_ID ? { ...p, id: auth.user.id } : p,
+      );
+      const fallbackClassrooms = DEMO_CLASSROOMS.map((c) => ({
+        ...c,
+        memberUserIds: c.memberUserIds.map((id) =>
+          id === DEMO_CURRENT_USER_ID ? auth.user.id : id,
+        ),
+      }));
+      const fallbackFriendships = DEMO_FRIENDSHIPS.map((f) => ({
+        ...f,
+        senderId: f.senderId === DEMO_CURRENT_USER_ID ? auth.user.id : f.senderId,
+        recipientId: f.recipientId === DEMO_CURRENT_USER_ID ? auth.user.id : f.recipientId,
+      }));
+      const leaderboardMedals = evaluateLeaderboardMedals({
+        userId: auth.user.id,
+        profiles: fallbackProfiles,
+        paperRecords: [...DEMO_PAPER_RECORDS, ...userPapers],
+        classrooms: fallbackClassrooms,
+        friendships: fallbackFriendships,
+        achievements: milestoneMedals,
+      });
+
+      return NextResponse.json({
+        achievements: [...leaderboardMedals, ...milestoneMedals],
+        migrationNeeded: true,
+      });
+    }
+
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 

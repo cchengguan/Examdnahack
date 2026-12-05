@@ -94,33 +94,69 @@ export default function MyProfilePage() {
             "id,display_name,username,avatar_url,bio,role,school_name,verified_school_id,region_code,region_verified,leaderboard_opt_in,profile_public",
           )
           .eq("id", session.user.id)
-          .single(),
+          .maybeSingle(),
         fetch("/api/achievements", {
           headers: { Authorization: `Bearer ${session.access_token}` },
-        }).then((r) => r.json() as Promise<{ achievements?: Achievement[]; error?: string }>),
+        }).then((r) => r.json() as Promise<{ achievements?: Achievement[]; migrationNeeded?: boolean; error?: string }>),
         supabase
           .from("marked_papers")
-          .select("paper,xp_awarded")
+          .select("paper")
           .eq("user_id", session.user.id),
       ]);
 
-      if (profileRes.error) throw profileRes.error;
-      const row = profileRes.data;
+      let row: Record<string, unknown> | null = profileRes.data as Record<string, unknown> | null;
+      let migrationPending = Boolean(achRes.migrationNeeded);
+
+      if (profileRes.error) {
+        // Fallback for databases where the new profile columns migration hasn't been run yet
+        migrationPending = true;
+        const baseProfileRes = await supabase
+          .from("profiles")
+          .select("id,display_name")
+          .eq("id", session.user.id)
+          .maybeSingle();
+        row = (baseProfileRes.data as Record<string, unknown> | null) ?? {
+          id: session.user.id,
+          display_name:
+            (typeof session.user.user_metadata?.display_name === "string" &&
+              session.user.user_metadata.display_name.trim()) ||
+            session.user.email?.split("@")[0] ||
+            "ExamDNA Student",
+        };
+      }
+
+      if (!row) {
+        row = {
+          id: session.user.id,
+          display_name:
+            (typeof session.user.user_metadata?.display_name === "string" &&
+              session.user.user_metadata.display_name.trim()) ||
+            session.user.email?.split("@")[0] ||
+            "ExamDNA Student",
+        };
+      }
 
       let verifiedSchoolName: string | null = null;
-      if (row.verified_school_id) {
+      if (typeof row.verified_school_id === "string" && row.verified_school_id) {
         const { data: schoolRow } = await supabase
           .from("schools")
           .select("name")
           .eq("id", row.verified_school_id)
-          .single();
+          .maybeSingle();
         verifiedSchoolName = schoolRow?.name ?? null;
       }
 
+      const fallbackDisplay = String(row.display_name ?? "ExamDNA Student");
+      const fallbackHandle =
+        fallbackDisplay.toLowerCase().replace(/[^a-z0-9]+/g, "") || "student";
+
       const loadedProfile: UserProfile = {
-        id: String(row.id),
-        displayName: String(row.display_name ?? "ExamDNA Student"),
-        username: String(row.username ?? "student"),
+        id: String(row.id ?? session.user.id),
+        displayName: fallbackDisplay,
+        username:
+          typeof row.username === "string" && row.username
+            ? row.username
+            : fallbackHandle,
         avatarUrl: typeof row.avatar_url === "string" ? row.avatar_url : null,
         bio: String(row.bio ?? ""),
         role: (["student", "teacher", "admin"].includes(String(row.role))
@@ -132,8 +168,10 @@ export default function MyProfilePage() {
         verifiedSchoolName,
         regionCode: typeof row.region_code === "string" ? row.region_code : null,
         regionVerified: Boolean(row.region_verified),
-        leaderboardOptIn: Boolean(row.leaderboard_opt_in),
-        profilePublic: Boolean(row.profile_public),
+        leaderboardOptIn:
+          typeof row.leaderboard_opt_in === "boolean" ? row.leaderboard_opt_in : true,
+        profilePublic:
+          typeof row.profile_public === "boolean" ? row.profile_public : true,
       };
 
       setProfile(loadedProfile);
@@ -149,11 +187,15 @@ export default function MyProfilePage() {
         setAchievements(achRes.achievements);
       }
 
+      if (migrationPending) {
+        setNotice(
+          "Database update needed: Run supabase/migrations/20261205_leaderboard_achievements.sql (or the updated supabase/schema.sql) in your Supabase SQL Editor to enable full profile saving, multi-user leaderboards, and external medal storage.",
+        );
+      }
+
       const xpSum = (papersRes.data ?? []).reduce((sum, item) => {
-        const awarded =
-          typeof item.xp_awarded === "number"
-            ? item.xp_awarded
-            : Number((item.paper as Record<string, unknown> | null)?.xpEarned ?? 0);
+        const paper = item.paper as Record<string, unknown> | null;
+        const awarded = Number(paper?.xpEarned ?? paper?.score ?? 0);
         return sum + (Number.isFinite(awarded) ? awarded : 0);
       }, 0);
       setTotalXp(xpSum);

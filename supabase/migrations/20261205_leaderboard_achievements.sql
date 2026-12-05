@@ -620,6 +620,162 @@ begin
     awarded_count := awarded_count + 1;
   end if;
 
+  -- Automatic Leaderboard Podium Medals (only when user has earned XP > 0)
+  if total_xp > 0 then
+    -- 1. Singapore Leaderboard Medal
+    declare
+      sg_board jsonb;
+      sg_rank integer;
+      sg_tier text;
+      sg_title text;
+      sg_key text;
+    begin
+      sg_board := public.get_leaderboard('singapore', 'all_time', null, 1, 10);
+      sg_rank := (sg_board -> 'currentUserRank' ->> 'rank')::integer;
+      if sg_rank is not null and sg_rank <= 10 then
+        sg_tier := case
+          when sg_rank = 1 then 'gold'
+          when sg_rank = 2 then 'silver'
+          when sg_rank = 3 then 'bronze'
+          else 'other'
+        end;
+        sg_title := case
+          when sg_rank = 1 then 'Singapore Leaderboard #1'
+          when sg_rank = 2 then 'Singapore Leaderboard #2'
+          when sg_rank = 3 then 'Singapore Leaderboard #3'
+          else 'Singapore Leaderboard Top 10'
+        end;
+        sg_key := 'leaderboard_sg_' || case when sg_rank <= 3 then 'rank_' || sg_rank else 'top10' end;
+
+        insert into public.achievements (
+          user_id, source, achievement_key, title, event_name, description,
+          awarding_org, year_awarded, category, medal_tier,
+          verification_status, is_public
+        )
+        values (
+          current_user_id, 'examdna', sg_key,
+          sg_title, 'ExamDNA Singapore Rankings',
+          'Automatically awarded for reaching #' || sg_rank || ' on the ExamDNA Singapore Leaderboard.',
+          'ExamDNA', current_year, 'Leaderboard Honour', sg_tier,
+          'verified', true
+        )
+        on conflict (user_id, achievement_key) where achievement_key is not null do nothing;
+        awarded_count := awarded_count + 1;
+      end if;
+    exception when others then
+      null;
+    end;
+
+    -- 2. Verified School Leaderboard Medal
+    declare
+      sch_board jsonb;
+      sch_rank integer;
+      sch_name text;
+      sch_tier text;
+      sch_key text;
+    begin
+      sch_board := public.get_leaderboard('school', 'all_time', null, 1, 10);
+      sch_rank := (sch_board -> 'currentUserRank' ->> 'rank')::integer;
+      sch_name := coalesce(sch_board ->> 'schoolName', 'Verified School');
+      if sch_rank is not null and sch_rank <= 3 then
+        sch_tier := case when sch_rank = 1 then 'gold' when sch_rank = 2 then 'silver' else 'bronze' end;
+        sch_key := 'leaderboard_school_rank_' || sch_rank;
+
+        insert into public.achievements (
+          user_id, source, achievement_key, title, event_name, description,
+          awarding_org, year_awarded, category, medal_tier,
+          verification_status, is_public
+        )
+        values (
+          current_user_id, 'examdna', sch_key,
+          'School Leaderboard #' || sch_rank, sch_name || ' Rankings',
+          'Automatically awarded for placing #' || sch_rank || ' among verified ' || sch_name || ' students on ExamDNA.',
+          'ExamDNA', current_year, 'Leaderboard Honour', sch_tier,
+          'verified', true
+        )
+        on conflict (user_id, achievement_key) where achievement_key is not null do nothing;
+        awarded_count := awarded_count + 1;
+      end if;
+    exception when others then
+      null;
+    end;
+
+    -- 3. Friends Leaderboard Medal
+    declare
+      fr_board jsonb;
+      fr_rank integer;
+      fr_total integer;
+      fr_tier text;
+      fr_key text;
+    begin
+      fr_board := public.get_leaderboard('friends', 'all_time', null, 1, 10);
+      fr_rank := (fr_board -> 'currentUserRank' ->> 'rank')::integer;
+      fr_total := coalesce((fr_board ->> 'totalCount')::integer, 0);
+      if fr_rank is not null and fr_rank <= 3 and fr_total >= 2 then
+        fr_tier := case when fr_rank = 1 then 'gold' when fr_rank = 2 then 'silver' else 'bronze' end;
+        fr_key := 'leaderboard_friends_rank_' || fr_rank;
+
+        insert into public.achievements (
+          user_id, source, achievement_key, title, event_name, description,
+          awarding_org, year_awarded, category, medal_tier,
+          verification_status, is_public
+        )
+        values (
+          current_user_id, 'examdna', fr_key,
+          'Friends Leaderboard #' || fr_rank, 'ExamDNA Friends Rankings',
+          'Automatically awarded for placing #' || fr_rank || ' among your accepted ExamDNA study friends.',
+          'ExamDNA', current_year, 'Leaderboard Honour', fr_tier,
+          'verified', true
+        )
+        on conflict (user_id, achievement_key) where achievement_key is not null do nothing;
+        awarded_count := awarded_count + 1;
+      end if;
+    exception when others then
+      null;
+    end;
+
+    -- 4. Classroom Leaderboard Medal (checks each joined classroom)
+    declare
+      cls_rec record;
+      cls_board jsonb;
+      cls_rank integer;
+      cls_tier text;
+      cls_key text;
+    begin
+      for cls_rec in
+        select c.id, c.name
+        from public.classrooms c
+        join public.classroom_members cm on cm.classroom_id = c.id
+        where cm.user_id = current_user_id
+      loop
+        cls_board := public.get_leaderboard('classroom', 'all_time', cls_rec.id, 1, 10);
+        cls_rank := (cls_board -> 'currentUserRank' ->> 'rank')::integer;
+        if cls_rank is not null and cls_rank <= 3 then
+          cls_tier := case when cls_rank = 1 then 'gold' when cls_rank = 2 then 'silver' else 'bronze' end;
+          cls_key := 'leaderboard_cls_' || substr(replace(cls_rec.id::text, '-', ''), 1, 8) || '_rank_' || cls_rank;
+
+          insert into public.achievements (
+            user_id, source, achievement_key, title, event_name, description,
+            awarding_org, year_awarded, category, medal_tier,
+            verification_status, is_public
+          )
+          values (
+            current_user_id, 'examdna', cls_key,
+            'Classroom #' || cls_rank || ' — ' || cls_rec.name,
+            cls_rec.name || ' Leaderboard',
+            'Automatically awarded for placing #' || cls_rank || ' in ' || cls_rec.name || '.',
+            'ExamDNA', current_year, 'Leaderboard Honour', cls_tier,
+            'verified', true
+          )
+          on conflict (user_id, achievement_key) where achievement_key is not null do nothing;
+          awarded_count := awarded_count + 1;
+        end if;
+      end loop;
+    exception when others then
+      null;
+    end;
+  end if;
+
   return awarded_count;
 end;
 $$;
@@ -1147,3 +1303,6 @@ create policy "Users delete own avatar"
     bucket_id = 'profile-avatars'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- Reload PostgREST schema cache so RPCs and new columns are immediately available
+notify pgrst, 'reload schema';

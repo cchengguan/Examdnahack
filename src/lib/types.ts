@@ -130,6 +130,7 @@ export const ACHIEVEMENT_CATEGORIES = [
   "Hackathon & Computing",
   "Extracurricular",
   "ExamDNA Milestone",
+  "Leaderboard Honour",
 ] as const;
 
 export const MEDAL_TIERS: { value: MedalTier; label: string }[] = [

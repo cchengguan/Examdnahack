@@ -94,6 +94,97 @@ export async function GET(request: Request) {
   });
 
   if (error) {
+    const isMissingMigration =
+      error.code === "PGRST202" ||
+      error.code === "42883" ||
+      error.message.includes("Could not find the function") ||
+      error.message.includes("schema cache");
+
+    if (isMissingMigration) {
+      // Graceful fallback using the signed-in user's real marked_papers XP until the SQL migration is run
+      const [profileRes, papersRes] = await Promise.all([
+        auth.supabase
+          .from("profiles")
+          .select("id,display_name")
+          .eq("id", auth.user.id)
+          .maybeSingle(),
+        auth.supabase
+          .from("marked_papers")
+          .select("paper,created_at")
+          .eq("user_id", auth.user.id),
+      ]);
+
+      const userDisplayName =
+        (typeof profileRes.data?.display_name === "string" &&
+          profileRes.data.display_name.trim()) ||
+        (typeof auth.user.user_metadata?.display_name === "string" &&
+          auth.user.user_metadata.display_name.trim()) ||
+        auth.user.email?.split("@")[0] ||
+        "ExamDNA Student";
+
+      const userPapers: PaperXpRecord[] = (papersRes.data ?? []).map((row, idx) => {
+        const paper = (row.paper ?? {}) as Record<string, unknown>;
+        const score = Number(paper.score ?? 0);
+        const xpEarned = Number(paper.xpEarned ?? score);
+        return {
+          userId: auth.user.id,
+          score: Number.isFinite(score) ? score : 0,
+          xpEarned: Number.isFinite(xpEarned) ? xpEarned : 0,
+          markedAt:
+            typeof paper.markedAt === "string"
+              ? paper.markedAt
+              : String(row.created_at ?? new Date().toISOString()),
+          contentHash:
+            typeof paper.contentHash === "string" ? paper.contentHash : `row-${idx}`,
+        };
+      });
+
+      const fallbackProfiles = DEMO_PROFILES.map((p) =>
+        p.id === DEMO_CURRENT_USER_ID
+          ? {
+              ...p,
+              id: auth.user.id,
+              displayName: userDisplayName,
+              username: userDisplayName.toLowerCase().replace(/[^a-z0-9]+/g, "") || "student",
+            }
+          : p,
+      );
+      const fallbackClassrooms = DEMO_CLASSROOMS.map((c) => ({
+        ...c,
+        memberUserIds: c.memberUserIds.map((id) =>
+          id === DEMO_CURRENT_USER_ID ? auth.user.id : id,
+        ),
+      }));
+      const fallbackFriendships = DEMO_FRIENDSHIPS.map((f) => ({
+        ...f,
+        senderId: f.senderId === DEMO_CURRENT_USER_ID ? auth.user.id : f.senderId,
+        recipientId: f.recipientId === DEMO_CURRENT_USER_ID ? auth.user.id : f.recipientId,
+      }));
+
+      const fallbackResult = computeLeaderboard({
+        scope: scopeParam,
+        period: periodParam,
+        callerUserId: auth.user.id,
+        classroomId: classroomId || fallbackClassrooms[0]?.id,
+        page,
+        pageSize,
+        profiles: fallbackProfiles,
+        paperRecords: [...DEMO_PAPER_RECORDS, ...userPapers],
+        classrooms: fallbackClassrooms,
+        friendships: fallbackFriendships,
+        achievements: DEMO_ACHIEVEMENTS,
+      });
+
+      return NextResponse.json({
+        ...fallbackResult,
+        isDemoMode: true,
+        emptyReason:
+          fallbackResult.entries.length === 0
+            ? fallbackResult.emptyReason
+            : undefined,
+      });
+    }
+
     const status = error.message.toLowerCase().includes("belong to this classroom")
       ? 403
       : 400;

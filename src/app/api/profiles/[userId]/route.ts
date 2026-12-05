@@ -91,6 +91,36 @@ export async function GET(
   });
 
   if (error) {
+    const isMissingMigration =
+      error.code === "PGRST202" ||
+      error.code === "42883" ||
+      error.message.includes("Could not find the function") ||
+      error.message.includes("schema cache");
+
+    if (isMissingMigration) {
+      const demoMatch = DEMO_PROFILES.find((p) => p.id === userId);
+      if (demoMatch) {
+        const xpMap = calculateUserPeriodXp(DEMO_PAPER_RECORDS, "all_time");
+        return NextResponse.json({
+          userId: demoMatch.id,
+          displayName: demoMatch.displayName,
+          username: demoMatch.username,
+          avatarUrl: demoMatch.avatarUrl,
+          bio: demoMatch.bio,
+          schoolName: demoMatch.schoolName,
+          verifiedSchoolName: demoMatch.verifiedSchoolName,
+          regionCode: demoMatch.regionCode,
+          regionVerified: demoMatch.regionVerified,
+          totalXp: xpMap.get(demoMatch.id) ?? 0,
+          friendshipStatus: "none",
+          achievements: DEMO_ACHIEVEMENTS.filter(
+            (a) => a.userId === demoMatch.id && a.isPublic,
+          ),
+          isPrivate: false,
+        } satisfies PublicProfileResponse);
+      }
+    }
+
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
   if (!data) {

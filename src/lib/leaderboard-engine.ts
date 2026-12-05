@@ -463,3 +463,171 @@ export function evaluateExamDnaMilestones(
 
   return earned;
 }
+
+/**
+ * Automatically awards verified ExamDNA leaderboard podium medals based on a user's
+ * real rank across Classroom, School, Friends, and Singapore leaderboards.
+ * Only awarded when the user has earned XP > 0.
+ */
+export function evaluateLeaderboardMedals(input: {
+  userId: string;
+  profiles: UserProfile[];
+  paperRecords: PaperXpRecord[];
+  classrooms: ClassroomRecord[];
+  friendships: FriendshipRecord[];
+  achievements: Achievement[];
+}): Achievement[] {
+  const { userId, profiles, paperRecords, classrooms, friendships, achievements } = input;
+  const xpMap = calculateUserPeriodXp(paperRecords, "all_time");
+  if ((xpMap.get(userId) ?? 0) <= 0) return [];
+
+  const year = new Date().getFullYear();
+  const nowIso = new Date().toISOString();
+  const medals: Achievement[] = [];
+
+  const tierForRank = (rank: number): Achievement["medalTier"] =>
+    rank === 1 ? "gold" : rank === 2 ? "silver" : rank === 3 ? "bronze" : "other";
+
+  // 1. Classroom leaderboards
+  for (const cls of classrooms) {
+    if (!cls.memberUserIds.includes(userId)) continue;
+    const board = computeLeaderboard({
+      scope: "classroom",
+      period: "all_time",
+      callerUserId: userId,
+      classroomId: cls.id,
+      profiles,
+      paperRecords,
+      classrooms,
+      friendships,
+      achievements,
+    });
+    const rank = board.currentUserRank?.rank;
+    if (rank && rank <= 3) {
+      medals.push({
+        id: `lb-cls-${cls.id}-rank-${rank}-${userId}`,
+        userId,
+        source: "examdna",
+        achievementKey: `leaderboard_cls_${cls.id}_rank_${rank}`,
+        title: `Classroom #${rank} — ${cls.name}`,
+        eventName: `${cls.name} Leaderboard`,
+        description: `Automatically awarded for placing #${rank} in ${cls.name}.`,
+        awardingOrg: "ExamDNA",
+        yearAwarded: year,
+        category: "Leaderboard Honour",
+        medalTier: tierForRank(rank),
+        verificationStatus: "verified",
+        hasEvidence: false,
+        isPublic: true,
+        isPinned: false,
+        createdAt: nowIso,
+      });
+    }
+  }
+
+  // 2. Verified School leaderboard
+  const schoolBoard = computeLeaderboard({
+    scope: "school",
+    period: "all_time",
+    callerUserId: userId,
+    profiles,
+    paperRecords,
+    classrooms,
+    friendships,
+    achievements,
+  });
+  if (schoolBoard.currentUserRank && schoolBoard.currentUserRank.rank <= 3) {
+    const rank = schoolBoard.currentUserRank.rank;
+    const schoolLabel = schoolBoard.schoolName ?? "Verified School";
+    medals.push({
+      id: `lb-school-rank-${rank}-${userId}`,
+      userId,
+      source: "examdna",
+      achievementKey: `leaderboard_school_rank_${rank}`,
+      title: `School Leaderboard #${rank}`,
+      eventName: `${schoolLabel} Rankings`,
+      description: `Automatically awarded for placing #${rank} among verified ${schoolLabel} students on ExamDNA.`,
+      awardingOrg: "ExamDNA",
+      yearAwarded: year,
+      category: "Leaderboard Honour",
+      medalTier: tierForRank(rank),
+      verificationStatus: "verified",
+      hasEvidence: false,
+      isPublic: true,
+      isPinned: false,
+      createdAt: nowIso,
+    });
+  }
+
+  // 3. Friends leaderboard (requires at least 2 participants)
+  const friendsBoard = computeLeaderboard({
+    scope: "friends",
+    period: "all_time",
+    callerUserId: userId,
+    profiles,
+    paperRecords,
+    classrooms,
+    friendships,
+    achievements,
+  });
+  if (
+    friendsBoard.totalCount >= 2 &&
+    friendsBoard.currentUserRank &&
+    friendsBoard.currentUserRank.rank <= 3
+  ) {
+    const rank = friendsBoard.currentUserRank.rank;
+    medals.push({
+      id: `lb-friends-rank-${rank}-${userId}`,
+      userId,
+      source: "examdna",
+      achievementKey: `leaderboard_friends_rank_${rank}`,
+      title: `Friends Leaderboard #${rank}`,
+      eventName: "ExamDNA Friends Rankings",
+      description: `Automatically awarded for placing #${rank} among your accepted ExamDNA study friends.`,
+      awardingOrg: "ExamDNA",
+      yearAwarded: year,
+      category: "Leaderboard Honour",
+      medalTier: tierForRank(rank),
+      verificationStatus: "verified",
+      hasEvidence: false,
+      isPublic: true,
+      isPinned: false,
+      createdAt: nowIso,
+    });
+  }
+
+  // 4. Singapore leaderboard (Top 3 Gold/Silver/Bronze, Top 10 Honour)
+  const sgBoard = computeLeaderboard({
+    scope: "singapore",
+    period: "all_time",
+    callerUserId: userId,
+    profiles,
+    paperRecords,
+    classrooms,
+    friendships,
+    achievements,
+  });
+  if (sgBoard.currentUserRank && sgBoard.currentUserRank.rank <= 10) {
+    const rank = sgBoard.currentUserRank.rank;
+    medals.push({
+      id: `lb-sg-rank-${rank <= 3 ? rank : "top10"}-${userId}`,
+      userId,
+      source: "examdna",
+      achievementKey: `leaderboard_sg_${rank <= 3 ? `rank_${rank}` : "top10"}`,
+      title: rank <= 3 ? `Singapore Leaderboard #${rank}` : "Singapore Leaderboard Top 10",
+      eventName: "ExamDNA Singapore Rankings",
+      description: `Automatically awarded for reaching #${rank} on the ExamDNA Singapore Leaderboard.`,
+      awardingOrg: "ExamDNA",
+      yearAwarded: year,
+      category: "Leaderboard Honour",
+      medalTier: tierForRank(rank),
+      verificationStatus: "verified",
+      hasEvidence: false,
+      isPublic: true,
+      isPinned: false,
+      createdAt: nowIso,
+    });
+  }
+
+  return medals;
+}
