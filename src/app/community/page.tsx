@@ -3,11 +3,14 @@
 import Link from "next/link";
 import {
   ArrowLeft,
+  BookOpen,
   Check,
+  ChevronDown,
   Copy,
   Download,
   FileText,
   LogOut,
+  Sparkles,
   Upload,
   UserPlus,
   UsersRound,
@@ -90,6 +93,269 @@ function isLocalPaper(value: unknown): value is LocalPaper {
   );
 }
 
+type SharedReviewMistake = {
+  errorLocation?: string;
+  errorType?: string;
+  skill?: string;
+  misconception?: string;
+  evidence?: string;
+  solutionSteps?: string[];
+  practiceQuestion?: string;
+  practiceSolutionSteps?: string[];
+  hint?: string;
+  confidence?: string;
+};
+
+type SharedReviewResult = {
+  status?: string;
+  errorLocation?: string;
+  errorType?: string;
+  misconception?: string;
+  evidence?: string;
+  hint?: string;
+  confidence?: string;
+  score?: number;
+  scoreBreakdown?: {
+    accuracy?: number;
+    reasoning?: number;
+    clarity?: number;
+  };
+  mistakes?: SharedReviewMistake[];
+  markSchemeUsed?: boolean;
+};
+
+function getSharedReviewErrorLabel(errorType?: string) {
+  if (errorType === "conceptual") return "Conceptual error";
+  if (errorType === "arithmetic") return "Arithmetic slip";
+  if (errorType === "none") return "No error";
+  return "Needs clarification";
+}
+
+function SharedPaperReviewCard({
+  paper,
+  senderName,
+  senderAvatar,
+  targetLabel,
+}: {
+  paper: SharedPaper;
+  senderName: string;
+  senderAvatar: string | null;
+  targetLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const payload = paper.payload ?? {};
+  const result = (
+    payload.result && typeof payload.result === "object"
+      ? payload.result
+      : null
+  ) as SharedReviewResult | null;
+  const fileName =
+    typeof payload.fileName === "string" ? payload.fileName : null;
+  const score =
+    typeof payload.score === "number"
+      ? payload.score
+      : typeof result?.score === "number"
+        ? result.score
+        : null;
+  const mistakes = Array.isArray(result?.mistakes) ? result.mistakes : [];
+  const breakdown = result?.scoreBreakdown;
+
+  return (
+    <article className="shared-review-card">
+      <div className="shared-review-header">
+        <div className="shared-review-meta">
+          <strong className="shared-review-title">{paper.title}</strong>
+          <div className="shared-review-subline">
+            <Link
+              href={`/profile/${paper.sender_id}`}
+              className="community-person-link shared-review-sender"
+            >
+              <UserAvatar name={senderName} avatarUrl={senderAvatar} size="sm" />
+              <span>{senderName}</span>
+            </Link>
+            <span>· {targetLabel}</span>
+            <span>· {new Date(paper.created_at).toLocaleDateString()}</span>
+            {fileName && <span>· {fileName}</span>}
+          </div>
+        </div>
+        <div className="shared-review-actions">
+          <span className="community-pill">
+            {score !== null ? `${score}/100` : "Review"}
+          </span>
+          <button
+            type="button"
+            className="community-button community-button-secondary shared-review-toggle"
+            aria-expanded={open}
+            onClick={() => setOpen((prev) => !prev)}
+          >
+            <span>{open ? "Hide review" : "View review"}</span>
+            <ChevronDown
+              size={15}
+              className={open ? "shared-review-chevron-open" : ""}
+            />
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="shared-review-body">
+          {!result ? (
+            <p className="community-empty">
+              No detailed review payload was included with this shared paper.
+            </p>
+          ) : (
+            <>
+              {breakdown && (
+                <div className="shared-review-breakdown">
+                  <span>
+                    Accuracy: <strong>{breakdown.accuracy ?? "—"}/60</strong>
+                  </span>
+                  <span>
+                    Reasoning: <strong>{breakdown.reasoning ?? "—"}/25</strong>
+                  </span>
+                  <span>
+                    Clarity: <strong>{breakdown.clarity ?? "—"}/15</strong>
+                  </span>
+                  {result.markSchemeUsed && (
+                    <span className="shared-review-scheme-tag">
+                      Marked with scheme
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {mistakes.length > 0 ? (
+                <div className="shared-review-mistakes">
+                  {mistakes.map((mistake, idx) => (
+                    <div
+                      className="mistake-item"
+                      key={`${paper.id}-m-${idx}`}
+                    >
+                      <div className="mistake-item-heading">
+                        <span className="mistake-index">
+                          Mistake {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        {mistake.errorType && (
+                          <span
+                            className={`error-type error-type-${mistake.errorType}`}
+                          >
+                            {getSharedReviewErrorLabel(mistake.errorType)}
+                          </span>
+                        )}
+                        {mistake.confidence && (
+                          <span className="confidence-chip">
+                            {mistake.confidence} confidence
+                          </span>
+                        )}
+                      </div>
+                      {mistake.errorLocation && (
+                        <strong className="mistake-location">
+                          {mistake.errorLocation}
+                        </strong>
+                      )}
+                      {mistake.misconception && (
+                        <p className="mistake-copy">{mistake.misconception}</p>
+                      )}
+                      {mistake.evidence && (
+                        <p className="mistake-evidence">
+                          <strong>Evidence</strong>
+                          {mistake.evidence}
+                        </p>
+                      )}
+                      {Array.isArray(mistake.solutionSteps) &&
+                        mistake.solutionSteps.length > 0 && (
+                          <section
+                            className="worked-solution"
+                            aria-label="Worked solution"
+                          >
+                            <div className="solution-heading">
+                              <BookOpen size={15} />
+                              <strong>Worked solution</strong>
+                            </div>
+                            <ol className="solution-steps">
+                              {mistake.solutionSteps.map((step, sIdx) => (
+                                <li key={`${idx}-step-${sIdx}`}>{step}</li>
+                              ))}
+                            </ol>
+                          </section>
+                        )}
+                      {mistake.hint && (
+                        <div className="hint-box">
+                          <Sparkles size={16} />
+                          <div>
+                            <strong>Targeted hint</strong>
+                            <p>{mistake.hint}</p>
+                          </div>
+                        </div>
+                      )}
+                      {mistake.practiceQuestion && (
+                        <details className="shared-review-drill">
+                          <summary>
+                            Practice drill
+                            {mistake.skill ? ` · ${mistake.skill}` : ""}
+                          </summary>
+                          <p className="practice-question">
+                            {mistake.practiceQuestion}
+                          </p>
+                          {Array.isArray(mistake.practiceSolutionSteps) &&
+                            mistake.practiceSolutionSteps.length > 0 && (
+                              <ol className="solution-steps">
+                                {mistake.practiceSolutionSteps.map(
+                                  (step, pIdx) => (
+                                    <li key={`${idx}-pstep-${pIdx}`}>{step}</li>
+                                  ),
+                                )}
+                              </ol>
+                            )}
+                        </details>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mistake-item">
+                  <div className="mistake-item-heading">
+                    <span
+                      className={`error-type error-type-${result.errorType ?? "none"}`}
+                    >
+                      {getSharedReviewErrorLabel(result.errorType)}
+                    </span>
+                  </div>
+                  {result.errorLocation && (
+                    <strong className="mistake-location">
+                      {result.errorLocation}
+                    </strong>
+                  )}
+                  {result.misconception && (
+                    <p className="mistake-copy">
+                      <b>Summary:</b> {result.misconception}
+                    </p>
+                  )}
+                  {result.evidence && (
+                    <p className="mistake-evidence">
+                      <strong>Evidence</strong>
+                      {result.evidence}
+                    </p>
+                  )}
+                  {result.hint && (
+                    <div className="hint-box">
+                      <Sparkles size={16} />
+                      <div>
+                        <strong>Tutor note</strong>
+                        <p>{result.hint}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
 export default function CommunityPage() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const [user, setUser] = useState<User | null>(null);
@@ -164,8 +430,14 @@ export default function CommunityPage() {
       profileIds.add(request.sender_id);
       profileIds.add(request.recipient_id);
     }
-    for (const paper of nextPapers) profileIds.add(paper.sender_id);
-    for (const file of nextFiles) profileIds.add(file.uploader_id);
+    for (const paper of nextPapers) {
+      profileIds.add(paper.sender_id);
+      if (paper.recipient_id) profileIds.add(paper.recipient_id);
+    }
+    for (const file of nextFiles) {
+      profileIds.add(file.uploader_id);
+      if (file.recipient_id) profileIds.add(file.recipient_id);
+    }
     profileIds.delete(currentUser.id);
 
     if (profileIds.size === 0) {
@@ -415,7 +687,10 @@ export default function CommunityPage() {
         sender_id: user.id,
         recipient_id: kind === "friend" ? targetId : null,
         group_id: kind === "group" ? targetId : null,
-        title: `${paper.moduleCode} · ${paper.subject}`,
+        title:
+          paper.moduleCode && paper.moduleCode !== "General"
+            ? `${paper.moduleCode} · ${paper.subject}`
+            : paper.subject,
         payload: paper,
       });
       if (shareError) throw shareError;
@@ -772,14 +1047,28 @@ export default function CommunityPage() {
               <div className="community-section-heading">
                 <FileText size={19} /><h2>Shared paper reviews</h2>
               </div>
-              {sharedPapers.length ? sharedPapers.map((paper) => (
-                <div className="community-list-row community-file-row" key={paper.id}>
-                  <div><strong>{paper.title}</strong><span>From {personName(paper.sender_id)} · {new Date(paper.created_at).toLocaleDateString()}</span></div>
-                  <span className="community-pill">
-                    {paper.payload.score !== undefined ? `${String(paper.payload.score)}/100` : "Review"}
-                  </span>
+              {sharedPapers.length ? (
+                <div className="shared-review-list">
+                  {sharedPapers.map((paper) => {
+                    const targetLabel = paper.group_id
+                      ? groups.find((group) => group.id === paper.group_id)?.name ?? "Study group"
+                      : paper.sender_id === user.id && paper.recipient_id
+                        ? `Sent to ${personName(paper.recipient_id)}`
+                        : "Shared with you";
+                    return (
+                      <SharedPaperReviewCard
+                        key={paper.id}
+                        paper={paper}
+                        senderName={personName(paper.sender_id)}
+                        senderAvatar={personAvatar(paper.sender_id)}
+                        targetLabel={targetLabel}
+                      />
+                    );
+                  })}
                 </div>
-              )) : <p className="community-empty">Shared reviews will appear here.</p>}
+              ) : (
+                <p className="community-empty">Shared reviews will appear here.</p>
+              )}
             </section>
           </>
         )}
