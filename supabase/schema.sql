@@ -947,6 +947,13 @@ begin
     end if;
   end if;
 
+  insert into public.profiles (id, display_name)
+  values (
+    current_user_id,
+    coalesce(nullif(trim(next_display_name), ''), 'Rankwise student')
+  )
+  on conflict (id) do nothing;
+
   update public.profiles
   set
     display_name = coalesce(nullif(trim(next_display_name), ''), display_name),

@@ -28,6 +28,20 @@ import AchievementGallery from "@/components/AchievementGallery";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
+function getErrorMessage(cause: unknown, fallback: string) {
+  if (cause instanceof Error && cause.message) return cause.message;
+  if (
+    cause &&
+    typeof cause === "object" &&
+    "message" in cause &&
+    typeof (cause as { message?: unknown }).message === "string" &&
+    (cause as { message: string }).message.trim()
+  ) {
+    return (cause as { message: string }).message;
+  }
+  return fallback;
+}
+
 export default function MyProfilePage() {
   const supabase = getSupabaseBrowserClient();
   const [loading, setLoading] = useState(true);
@@ -241,21 +255,58 @@ export default function MyProfilePage() {
         return;
       }
 
-      const { error: updateErr } = await supabase.rpc("update_my_profile", {
-        next_display_name: displayName.trim(),
-        next_username: username.trim().toLowerCase(),
-        next_bio: bio.trim(),
-        next_avatar_url: avatarUrl.trim(),
-        next_school_name: schoolName.trim(),
-        next_leaderboard_opt_in: leaderboardOptIn,
-        next_profile_public: profilePublic,
-      });
+      const trimmedDisplayName = displayName.trim();
+      const cleanedUsername = username.trim().toLowerCase();
+      const { data: updatedRow, error: updateErr } = await supabase.rpc(
+        "update_my_profile",
+        {
+          next_display_name: trimmedDisplayName,
+          next_username: cleanedUsername,
+          next_bio: bio.trim(),
+          next_avatar_url: avatarUrl.trim(),
+          next_school_name: schoolName.trim(),
+          next_leaderboard_opt_in: leaderboardOptIn,
+          next_profile_public: profilePublic,
+        },
+      );
       if (updateErr) throw updateErr;
 
+      if (trimmedDisplayName) {
+        // Keep Supabase Auth metadata in sync with the workspace sidebar display name
+        void supabase.auth.updateUser({
+          data: { display_name: trimmedDisplayName },
+        });
+      }
+
+      if (updatedRow && typeof updatedRow === "object") {
+        const row = updatedRow as Record<string, unknown>;
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                displayName: String(row.display_name ?? trimmedDisplayName),
+                username: String(row.username ?? cleanedUsername),
+                bio: String(row.bio ?? bio.trim()),
+                avatarUrl:
+                  typeof row.avatar_url === "string" ? row.avatar_url : null,
+                schoolName:
+                  typeof row.school_name === "string" ? row.school_name : null,
+                leaderboardOptIn:
+                  typeof row.leaderboard_opt_in === "boolean"
+                    ? row.leaderboard_opt_in
+                    : leaderboardOptIn,
+                profilePublic:
+                  typeof row.profile_public === "boolean"
+                    ? row.profile_public
+                    : profilePublic,
+              }
+            : prev,
+        );
+      }
+
       setNotice("Profile and leaderboard preferences saved.");
-      await loadOwnProfile();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save profile.");
+      setError(getErrorMessage(cause, "Could not save profile."));
     } finally {
       setSaving(false);
     }
@@ -295,14 +346,15 @@ export default function MyProfilePage() {
         .from("profile-avatars")
         .getPublicUrl(path);
       setAvatarUrl(urlData.publicUrl);
-      await supabase.rpc("update_my_profile", {
+      const { error: avatarRpcErr } = await supabase.rpc("update_my_profile", {
         next_avatar_url: urlData.publicUrl,
       });
+      if (avatarRpcErr) throw avatarRpcErr;
       setNotice("Profile picture updated!");
       await loadOwnProfile();
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Could not upload profile picture.",
+        getErrorMessage(cause, "Could not upload profile picture."),
       );
     }
   }
@@ -330,7 +382,7 @@ export default function MyProfilePage() {
         );
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "School verification failed.");
+      setError(getErrorMessage(cause, "School verification failed."));
     } finally {
       setVerifyingSchool(false);
     }
@@ -568,6 +620,17 @@ export default function MyProfilePage() {
                     </span>
                   </label>
                 </div>
+
+                {error && (
+                  <div className="community-message community-error" role="alert">
+                    {error}
+                  </div>
+                )}
+                {notice && (
+                  <div className="community-message community-success" role="status">
+                    {notice}
+                  </div>
+                )}
 
                 <div className="achievement-form-footer">
                   <button
