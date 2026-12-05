@@ -944,8 +944,7 @@ begin
       or
       (scope = 'singapore'
         and p.leaderboard_opt_in = true
-        and p.region_code = 'SG'
-        and p.region_verified = true)
+        and coalesce(p.region_code, 'SG') = 'SG')
     )
   ),
   xp_totals as (

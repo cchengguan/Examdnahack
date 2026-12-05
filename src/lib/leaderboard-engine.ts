@@ -194,12 +194,11 @@ export function computeLeaderboard(
     eligibleProfiles = profiles.filter(
       (p) =>
         p.leaderboardOptIn === true &&
-        p.regionCode === "SG" &&
-        p.regionVerified === true,
+        (p.regionCode ?? "SG") === "SG",
     );
     if (eligibleProfiles.length === 0) {
       emptyReason =
-        "No opted-in accounts with a confirmed Singapore region are ranked yet.";
+        "No opted-in Singapore accounts are ranked yet.";
     }
   }
 

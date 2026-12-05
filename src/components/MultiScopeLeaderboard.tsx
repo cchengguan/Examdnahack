@@ -380,16 +380,14 @@ export default function MultiScopeLeaderboard({
         )}
         {scope === "singapore" && (
           <>
-            Opted-in ExamDNA users with a confirmed Singapore region ·{" "}
-            {getPeriodLabel(period)} XP
+            All opted-in ExamDNA students in Singapore · {getPeriodLabel(period)} XP
           </>
         )}
       </div>
 
       {scope === "singapore" && (
         <p className="singapore-disclaimer">
-          Note: Rankings reflect opted-in ExamDNA accounts with a confirmed Singapore region,
-          not every student in Singapore.
+          Note: Rankings include all opted-in ExamDNA students in Singapore (across all schools and levels).
         </p>
       )}
 

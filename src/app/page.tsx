@@ -38,6 +38,7 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import SupabaseAuthForm from "@/components/SupabaseAuthForm";
 import MultiScopeLeaderboard from "@/components/MultiScopeLeaderboard";
+import MockPaperGenerator from "@/components/MockPaperGenerator";
 
 const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_PDF_SIZE_BYTES = 14 * 1024 * 1024;
@@ -2142,6 +2143,8 @@ export default function Home() {
                   </div>
                 )}
               </section>
+
+              <MockPaperGenerator papers={paperHistory} />
 
               <section className="paper-history-card" id="paper-history">
                 <div className="paper-history-heading">
