@@ -518,9 +518,7 @@ export default function MockPaperGenerator({
             <label className="field-label" htmlFor="syllabus-pdf">
               SYLLABUS OR PAST PAPER PDF
             </label>
-            <span className="optional-label">
-              optional · up to 10 MB · Gemini matches topics &amp; style
-            </span>
+            <span className="optional-label">optional · up to 10 MB</span>
           </div>
           <input
             ref={fileInputRef}
@@ -529,16 +527,25 @@ export default function MockPaperGenerator({
             type="file"
             accept="application/pdf,.pdf"
             onChange={handleSelectPdf}
+            aria-describedby="syllabus-pdf-help"
           />
           {referencePdf ? (
-            <div className="selected-pdf">
-              <FileText size={18} />
-              <div>
-                <strong>{referencePdf.name}</strong>
-                <span>{(referencePdf.size / 1024).toFixed(0)} KB · Reference PDF</span>
+            <div className="uploaded-file">
+              <div className="uploaded-file-icon">
+                <FileText size={18} />
               </div>
+              <div className="uploaded-file-copy">
+                <strong>{referencePdf.name}</strong>
+                <span>
+                  {Math.max(1, Math.round(referencePdf.size / 1024))} KB ·
+                  Reference PDF ready for Gemini
+                </span>
+              </div>
+              <label className="replace-file-button" htmlFor="syllabus-pdf">
+                Replace
+              </label>
               <button
-                className="remove-file"
+                className="remove-file-button"
                 type="button"
                 onClick={clearReferencePdf}
                 aria-label="Remove reference PDF"
@@ -547,40 +554,55 @@ export default function MockPaperGenerator({
               </button>
             </div>
           ) : (
-            <label
-              className="upload-dropzone upload-dropzone-secondary"
-              htmlFor="syllabus-pdf"
-            >
-              <Upload size={18} />
-              <span>Upload syllabus notes or a past paper PDF (optional)</span>
-              <small>
-                Gemini will align generated questions with your syllabus or past exam format
-              </small>
+            <label className="upload-prompt" htmlFor="syllabus-pdf">
+              <span className="upload-icon">
+                <Upload size={18} />
+              </span>
+              <span className="upload-prompt-copy">
+                <strong>Choose a syllabus or past paper PDF</strong>
+                <span>
+                  Optional reference so Gemini matches your topics, notation, and
+                  exam style
+                </span>
+              </span>
+              <span className="upload-size">PDF</span>
             </label>
           )}
+          <p className="upload-help" id="syllabus-pdf-help">
+            Generated papers adapt to your Mistake &amp; Revise DNA and can be
+            printed or saved as a PDF.
+          </p>
         </div>
 
-        {error && (
-          <div className="tutor-error" role="alert">
-            {error}
+        <div className="form-footer">
+          <div className="privacy-note">
+            <span className="privacy-dot" />
+            5 targeted exam questions with step-by-step marking schemes
           </div>
-        )}
-
-        <div className="tutor-actions">
-          <span className="shortcut-note">
-            Generates 5 custom questions with mark schemes &amp; printable PDF view
-          </span>
           <button
-            className="analyze-button"
+            className="review-button"
             type="submit"
             disabled={isGenerating}
           >
-            <Sparkles size={16} />
-            {isGenerating
-              ? "Designing your mock paper…"
-              : "Generate a paper now"}
+            {isGenerating ? (
+              <>
+                <span className="button-spinner" />
+                Designing mock paper…
+              </>
+            ) : (
+              <>
+                <Sparkles size={14} />
+                Generate a paper now
+              </>
+            )}
           </button>
         </div>
+
+        {error && (
+          <div className="form-error" role="alert">
+            <span>{error}</span>
+          </div>
+        )}
       </form>
 
       {/* Generated Paper Output */}
@@ -612,27 +634,31 @@ export default function MockPaperGenerator({
             <div className="generated-paper-actions">
               <button
                 type="button"
-                className="community-button community-button-secondary"
+                className="gen-toggle-btn gen-toggle-solution"
                 onClick={toggleAllSchemes}
               >
-                <Eye size={14} />
-                {generatedPaper.questions.every((q) => revealedSchemes[q.number])
-                  ? "Hide all solutions"
-                  : "Reveal all solutions"}
+                <Eye size={13} />
+                <span>
+                  {generatedPaper.questions.every((q) => revealedSchemes[q.number])
+                    ? "Hide all solutions"
+                    : "Reveal all solutions"}
+                </span>
               </button>
               <button
                 type="button"
-                className="community-button community-button-secondary"
+                className="gen-toggle-btn"
                 onClick={() => handlePrintPaper(false)}
               >
-                <Printer size={14} /> Print / Save Question Paper
+                <Printer size={13} />
+                <span>Print / Save PDF</span>
               </button>
               <button
                 type="button"
-                className="community-button community-button-quiet"
+                className="gen-toggle-btn"
                 onClick={() => handlePrintPaper(true)}
               >
-                <BookOpen size={14} /> Print with Solutions
+                <BookOpen size={13} />
+                <span>Print with Solutions</span>
               </button>
             </div>
           </header>

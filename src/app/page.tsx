@@ -2117,34 +2117,11 @@ export default function Home() {
                 )}
               </section>
 
-              <section className="scoring-card" id="scoring">
-                <div className="scoring-icon"><Trophy size={18} /></div>
-                <div className="scoring-copy">
-                  <div className="section-kicker">FAIR BY DESIGN</div>
-                  <h3>Your paper score powers your XP.</h3>
-                  <p>Each score point earns one XP. Use an official marking scheme for question-level partial credit, or the standard rubric if none is available.</p>
-                </div>
-                <div className="rubric-list">
-                  <div><span className="rubric-swatch accuracy-swatch" /><span>Accuracy</span><strong>60%</strong></div>
-                  <div><span className="rubric-swatch reasoning-swatch" /><span>Reasoning</span><strong>25%</strong></div>
-                  <div><span className="rubric-swatch clarity-swatch" /><span>Clear working</span><strong>15%</strong></div>
-                </div>
-                <button
-                  className="score-info-button"
-                  onClick={() => setShowScoreInfo(!showScoreInfo)}
-                  aria-expanded={showScoreInfo}
-                  aria-label="More about scoring"
-                >
-                  {showScoreInfo ? <X size={16} /> : <ArrowRight size={16} />}
-                </button>
-                {showScoreInfo && (
-                  <div className="score-info-popover">
-                    XP is directly linked to your paper score: a score of 82/100 earns 82 XP. Your total is the sum of XP from marked papers saved to your account.
-                  </div>
-                )}
-              </section>
-
               <MockPaperGenerator papers={paperHistory} />
+            </div>
+
+            <aside className="secondary-column">
+              <MultiScopeLeaderboard localUserXp={totalXp} compact />
 
               <section className="paper-history-card" id="paper-history">
                 <div className="paper-history-heading">
@@ -2183,10 +2160,33 @@ export default function Home() {
                   </button>
                 )}
               </section>
-            </div>
 
-            <aside className="secondary-column">
-              <MultiScopeLeaderboard localUserXp={totalXp} compact />
+              <section className="scoring-card" id="scoring">
+                <div className="scoring-icon"><Trophy size={18} /></div>
+                <div className="scoring-copy">
+                  <div className="section-kicker">FAIR BY DESIGN</div>
+                  <h3>Your paper score powers your XP.</h3>
+                  <p>Each score point earns one XP. Use an official marking scheme for question-level partial credit, or the standard rubric if none is available.</p>
+                </div>
+                <div className="rubric-list">
+                  <div><span className="rubric-swatch accuracy-swatch" /><span>Accuracy</span><strong>60%</strong></div>
+                  <div><span className="rubric-swatch reasoning-swatch" /><span>Reasoning</span><strong>25%</strong></div>
+                  <div><span className="rubric-swatch clarity-swatch" /><span>Clear working</span><strong>15%</strong></div>
+                </div>
+                <button
+                  className="score-info-button"
+                  onClick={() => setShowScoreInfo(!showScoreInfo)}
+                  aria-expanded={showScoreInfo}
+                  aria-label="More about scoring"
+                >
+                  {showScoreInfo ? <X size={16} /> : <ArrowRight size={16} />}
+                </button>
+                {showScoreInfo && (
+                  <div className="score-info-popover">
+                    XP is directly linked to your paper score: a score of 82/100 earns 82 XP. Your total is the sum of XP from marked papers saved to your account.
+                  </div>
+                )}
+              </section>
 
               <div className="gentle-reminder">
                 <span className="reminder-sparkle"><Sparkles size={15} /></span>
