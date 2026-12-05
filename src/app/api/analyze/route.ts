@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { ApiError, GoogleGenAI, type Part } from "@google/genai";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+export const maxDuration = 60;
+
 const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_PDF_SIZE_BYTES = 14 * 1024 * 1024;
 const MAX_REQUEST_SIZE_BYTES = MAX_TOTAL_PDF_SIZE_BYTES + 128 * 1024;
